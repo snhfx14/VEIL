@@ -273,7 +273,8 @@ namespace AulaFSM.Enemy
             StateMachine.AddTransition(_flee, _search, () => !IsScared, "acalmou-se → procurar");
 
             // --- COMBATE: Perseguir ---
-            StateMachine.AddTransition(_chase, _attack, () => TargetInAttackRange && CanSeeTarget, "jogador na mira");
+            // Só dispara com a linha de fogo livre: se uma caixa o tapa, continua a perseguir (dá a volta ao obstáculo)
+            StateMachine.AddTransition(_chase, _attack, () => TargetInAttackRange && CanSeeTarget && HasLineOfFire(), "jogador na mira");
             StateMachine.AddTransition(_chase, _search, () => LostTarget, "perdeu o contacto visual");
             StateMachine.AddTransition(_chase, _patrol, () => !TargetAlive, "alvo indisponível");
 
@@ -540,20 +541,82 @@ namespace AulaFSM.Enemy
             if (CurrentAlert != AlertLevel.Combate) _attackedPending = true;
         }
 
-        public Vector3 MuzzlePosition => transform.position + Vector3.up * 1.17f + transform.forward * 1.1f + transform.right * 0.15f;
+        // ------------------------------------------------------------------ Linha de fogo
+        private const float ShoulderHeight = 1.17f;
+        private const float MuzzleForward = 1.1f;
+        /// <summary>
+        /// Alturas do jogador verificadas: peito, anca e joelhos. Qualquer obstáculo sólido entre o guarda e o jogador
+        /// (incluindo caixas baixas de 0,75 m e secretárias, por baixo da trajetória da bala) conta como cobertura.
+        /// </summary>
+        private static readonly float[] FireCheckHeights = { 1.1f, 0.6f, 0.3f };
+        private static readonly RaycastHit[] FireHits = new RaycastHit[16];
+
+        /// <summary>Ombro do guarda: dentro da sua cápsula, nunca do outro lado de uma caixa.</summary>
+        public Vector3 ShoulderPosition => transform.position + Vector3.up * ShoulderHeight + transform.right * 0.15f;
+
+        /// <summary>Ponta do cano (para o laser e o clarão): recua se houver um obstáculo encostado ao guarda.</summary>
+        public Vector3 MuzzlePosition
+        {
+            get
+            {
+                Vector3 shoulder = ShoulderPosition;
+                float free = ClearDistance(shoulder, transform.forward, MuzzleForward + 0.05f, true);
+                return shoulder + transform.forward * Mathf.Max(0f, Mathf.Min(MuzzleForward, free - 0.05f));
+            }
+        }
+
+        /// <summary>Há linha de fogo livre do guarda até ao jogador (sem caixas, paredes ou adereços pelo meio)?</summary>
+        public bool HasLineOfFire() => target != null && !IsShotBlocked(ShoulderPosition, target, out _);
+
+        /// <summary>
+        /// Verifica se algum objeto sólido se mete entre "from" e o jogador (peito e anca).
+        /// Ignora os guardas e o próprio jogador. Devolve o ponto do obstáculo mais próximo.
+        /// </summary>
+        public static bool IsShotBlocked(Vector3 from, PlayerController player, out Vector3 blockPoint)
+        {
+            blockPoint = from;
+            float nearest = float.MaxValue;
+            foreach (float h in FireCheckHeights)
+            {
+                Vector3 to = player.transform.position + Vector3.up * h;
+                Vector3 d = to - from;
+                float len = d.magnitude;
+                if (len < 0.01f) continue;
+                int n = Physics.RaycastNonAlloc(from, d / len, FireHits, len, ~0, QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < n; i++)
+                {
+                    var c = FireHits[i].collider;
+                    if (IsGuardCollider(c) || c.transform.IsChildOf(player.transform)) continue;
+                    if (FireHits[i].distance < nearest) { nearest = FireHits[i].distance; blockPoint = FireHits[i].point; }
+                }
+            }
+            return nearest < float.MaxValue;
+        }
 
         public void Shoot()
         {
             if (target == null) return;
+            Vector3 shoulder = ShoulderPosition;
             Vector3 muzzle = MuzzlePosition;
             Vector3 aim = target.transform.position + Vector3.up * 1.1f;
             // Atirador: antecipa o movimento do jogador (os outros tipos têm aimLead = 0 → igual ao original)
             if (profile.aimLead > 0f)
-                aim += _targetVelocity * (Vector3.Distance(muzzle, aim) / bulletSpeed) * profile.aimLead;
-            Vector3 dir = aim - muzzle;
+                aim += _targetVelocity * (Vector3.Distance(shoulder, aim) / bulletSpeed) * profile.aimLead;
+            Vector3 dir = aim - shoulder;
             dir.y = 0f; // tiro horizontal
-            if (dir.sqrMagnitude < 0.0001f) dir = transform.forward; // jogador colado ao cano
-            Bullet.Spawn(muzzle, dir.normalized, bulletSpeed, attackDamage);
+            if (dir.sqrMagnitude < 0.0001f) dir = transform.forward; // jogador colado ao guarda
+
+            // Antes de aplicar dano: há algum obstáculo entre o guarda e o jogador? A bala pára nele.
+            float stopAt = float.MaxValue;
+            if (IsShotBlocked(shoulder, target, out Vector3 block))
+            {
+                Vector3 flat = block - shoulder;
+                flat.y = 0f;
+                stopAt = Mathf.Max(0.05f, flat.magnitude);
+            }
+            // A bala parte do ombro (dentro da cápsula do guarda, cujos colisores ignora): nunca nasce do outro
+            // lado de uma caixa nem atrás de um jogador encostado. O cano só serve para o clarão.
+            Bullet.Spawn(shoulder, dir.normalized, bulletSpeed, attackDamage, shoulder, stopAt);
             Gfx.Burst(muzzle, new Color(1f, 0.85f, 0.3f), 5, 3f, 0.1f); // clarão do disparo
             Sfx.Play(Sfx.Gun, 0.55f);
             Gfx.Flash(muzzle, new Color(1f, 0.8f, 0.4f), 7f, 6f, 0.12f); // o disparo ilumina a sala

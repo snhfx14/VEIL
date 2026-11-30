@@ -37,7 +37,6 @@ namespace AulaFSM.Player
 
         [Header("Dano recebido")]
         public float hurtDuration = 0.25f;
-        public float knockbackSpeed = 8f;
         public float invulnerabilityAfterHit = 0.15f; // curta: o fogo contínuo dos guardas acerta quase todos os tiros
 
         [Header("Referências visuais")]
@@ -169,6 +168,7 @@ namespace AulaFSM.Player
             StateMachine.AddTransition(_attack, _idle, () => _attack.IsFinished, "golpe terminou");
 
             // Ferido
+            StateMachine.AddTransition(_hurt, _move, () => _hurt.IsFinished && HasMoveInput, "recuperou (continua a andar)");
             StateMachine.AddTransition(_hurt, _idle, () => _hurt.IsFinished, "recuperou");
 
             StateMachine.SetState(_idle);

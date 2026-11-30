@@ -60,6 +60,7 @@ namespace AulaFSM.QA
                 for (int level = 0; level < LevelManager.Count; level++)
                     yield return LevelAudit(level);
             if (Want("kill")) yield return KillAudit();
+            if (Want("guards")) yield return GuardAudit();
             if (Want("mission")) yield return MissionAudit();
             if (Want("gems")) yield return GemAudit();
             if (Want("anim")) yield return AnimAudit();
@@ -300,7 +301,10 @@ namespace AulaFSM.QA
             }
 
             float remaining = Vector3.Distance(new Vector3(p.transform.position.x, 0f, p.transform.position.z), new Vector3(goal.x, 0f, goal.z));
-            bool arrived = remaining < 0.8f;
+            // Também conta chegar ao ponto PEDIDO: o caminho inicial pode terminar noutro ponto (parcial) e um
+            // recálculo a meio (ex.: depois de um desvio) leva o jogador exatamente onde se clicou.
+            float toRequested = Vector3.Distance(new Vector3(p.transform.position.x, 0f, p.transform.position.z), new Vector3(to.x, 0f, to.z));
+            bool arrived = remaining < 0.8f || toRequested < 0.8f;
             if (arrived) stats.Arrived++;
             else
             {
@@ -408,6 +412,10 @@ namespace AulaFSM.QA
                 yield return null;
             }
             Check(guard.Health.IsDead, $"Eliminação real {(front ? "PELA FRENTE (o guarda vê-o chegar)" : "pelas costas")} em {t:0.0} s");
+            if (!guard.Health.IsDead)
+                Log($"    diag: guarda {guard.StateMachine.CurrentState?.Name} ({guard.CurrentAlert}) · jogador {player.StateMachine.CurrentState?.Name} · " +
+                    $"distância {Vector3.Distance(player.transform.position, guard.transform.position):0.00} m · eliminável={guard.CanBeAssassinatedBy(player.transform.position, player.killRange, 0f, out _)} · " +
+                    $"linha de fogo={guard.HasLineOfFire()} · vel. guarda {guard.Agent.velocity.magnitude:0.0}");
             player.ClearPath();
         }
     }

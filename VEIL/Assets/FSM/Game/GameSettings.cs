@@ -6,7 +6,7 @@ namespace AulaFSM
 {
     /// <summary>
     /// Definições do jogador (guardadas em PlayerPrefs) e a sua aplicação:
-    /// áudio (geral, música, efeitos), ecrã (resolução, modo), qualidade gráfica, VSync e painel das FSM.
+    /// áudio (geral, música, efeitos), ecrã (resolução, modo), qualidade gráfica e VSync.
     /// São aplicadas ao arrancar e sempre que mudam no menu de Definições.
     /// </summary>
     public static class GameSettings
@@ -17,7 +17,6 @@ namespace AulaFSM
         public static float MusicVolume { get; private set; } = 0.55f;
         public static float SfxVolume { get; private set; } = 0.85f;
         public static bool VSync { get; private set; } = true;
-        public static bool ShowFsmPanel { get; private set; } = true;
 
         private static bool _loaded;
 
@@ -42,7 +41,6 @@ namespace AulaFSM
             MusicVolume = PlayerPrefs.GetFloat(P + "music", 0.55f);
             SfxVolume = PlayerPrefs.GetFloat(P + "sfx", 0.85f);
             VSync = PlayerPrefs.GetInt(P + "vsync", 1) == 1;
-            ShowFsmPanel = PlayerPrefs.GetInt(P + "fsm", 1) == 1;
         }
 
         // ------------------------------------------------------------------ Áudio
@@ -123,19 +121,13 @@ namespace AulaFSM
             PlayerPrefs.SetInt(P + "vsync", on ? 1 : 0);
         }
 
-        public static void SetFsmPanel(bool on)
-        {
-            ShowFsmPanel = on;
-            PlayerPrefs.SetInt(P + "fsm", on ? 1 : 0);
-        }
-
         public static void ResetDefaults()
         {
             SetMaster(0.9f);
             SetMusic(0.55f);
             SetSfx(0.85f);
             SetVSync(true);
-            SetFsmPanel(true);
+            PlayerPrefs.DeleteKey(P + "fsm"); // opção antiga (painel das FSM) já não existe
             PlayerPrefs.Save();
         }
 

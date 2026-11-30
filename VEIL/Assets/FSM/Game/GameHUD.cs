@@ -1,29 +1,18 @@
-using System.Collections.Generic;
 using AulaFSM.Enemy;
-using AulaFSM.Player;
 using AulaFSM.UI;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace AulaFSM
 {
     /// <summary>
-    /// HUD durante o jogo (com a mesma identidade visual dos menus) + visualização das máquinas de estados:
-    ///  - barra superior: operação, vida, diamantes, alvos e alerta da zona;
-    ///  - label com o estado atual por cima de cada personagem e medidor de deteção dos guardas;
-    ///  - painel com o estado atual, tempo no estado e histórico de transições (F1 liga/desliga).
+    /// HUD durante o jogo (com a mesma identidade visual dos menus):
+    ///  - barra superior: operação, vida, diamantes, tempo, alvos e alerta da zona;
+    ///  - medidor de deteção por cima dos guardas (enche enquanto te veem);
+    ///  - textos flutuantes ("SILENCIOSO!", "?", "!", "+1", ...).
     /// O HUD não é clicável: nunca interfere com os cliques de movimento do jogador.
     /// </summary>
-    public class DebugHUD : MonoBehaviour
+    public class GameHUD : MonoBehaviour
     {
-        private readonly List<IStateMachineOwner> _owners = new List<IStateMachineOwner>();
-
-        private void Update()
-        {
-            var kb = Keyboard.current;
-            if (kb != null && kb.f1Key.wasPressedThisFrame) GameSettings.SetFsmPanel(!GameSettings.ShowFsmPanel);
-        }
-
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
@@ -35,58 +24,29 @@ namespace AulaFSM
             if (!inGame) return; // nos ecrãs de menu só o MenuUI desenha
 
             Ui.BeginFrame();
-            CollectOwners(gm.Player);
-            DrawWorldLabels();
+            DrawDetectionMeters();
             DrawPopups();
             float k = state is GameReadyState ? Ui.EaseOut((gm.StateMachine.TimeInState - (gm.ReadyDuration - 0.6f)) / 0.6f) : 1f;
             if (k > 0f) DrawPlayerHUD(gm, k);
-            if (GameSettings.ShowFsmPanel && state is GamePlayingState) DrawDebugPanel();
         }
 
-        private void CollectOwners(PlayerController player)
-        {
-            _owners.Clear();
-            if (GameManager.Instance != null) _owners.Add(GameManager.Instance);
-            if (player != null) _owners.Add(player);
-            foreach (var e in EnemyAI.All)
-                if (e != null && e.StateMachine != null) _owners.Add(e);
-        }
-
-        // --------------------------------------------------------------- Labels por cima das personagens
-        private void DrawWorldLabels()
+        // --------------------------------------------------------------- Medidor de deteção por cima dos guardas
+        private static void DrawDetectionMeters()
         {
             var cam = Camera.main;
             if (cam == null) return;
 
-            foreach (var owner in _owners)
+            foreach (var enemy in EnemyAI.All)
             {
-                if (owner is GameManager) continue;
-                var st = owner.StateMachine.CurrentState;
-                if (st == null) continue;
-
-                Vector3 screen = cam.WorldToScreenPoint(owner.transform.position + Vector3.up * 2.4f);
+                if (enemy == null || enemy.Health.IsDead || enemy.Awareness <= 0.01f) continue;
+                Vector3 screen = cam.WorldToScreenPoint(enemy.transform.position + Vector3.up * 2.4f);
                 if (screen.z < 0) continue;
                 float x = screen.x / Ui.S, y = (Screen.height - screen.y) / Ui.S;
-                var r = new Rect(x - 110f, y - 16f, 220f, 22f);
-                Ui.Text(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), st.Name, 16f, new Color(0, 0, 0, 0.85f), Ui.Font.Display, TextAnchor.MiddleCenter, 1f);
-                Ui.Text(r, st.Name, 16f, st.DebugColor, Ui.Font.Display, TextAnchor.MiddleCenter, 1f);
 
-                // Medidor de consciência do guarda (enche à medida que te vê)
-                if (owner is EnemyAI enemy && !enemy.Health.IsDead && enemy.Awareness > 0.01f)
-                {
-                    var bar = new Rect(x - 34f, y + 9f, 68f, 6f);
-                    Ui.Fill(bar, new Color(0, 0, 0, 0.75f));
-                    Ui.Fill(new Rect(bar.x + 1f, bar.y + 1f, (bar.width - 2f) * enemy.Awareness, bar.height - 2f),
-                        Color.Lerp(Ui.Warn, Ui.Accent, enemy.Awareness));
-                }
-
-                if (owner is PlayerController p)
-                {
-                    var bar = new Rect(x - 30f, y + 9f, 60f, 5f);
-                    Ui.Fill(bar, new Color(0, 0, 0, 0.7f));
-                    Ui.Fill(new Rect(bar.x + 1f, bar.y + 1f, (bar.width - 2f) * p.Health.Normalized, bar.height - 2f),
-                        p.Health.Normalized > 0.3f ? Ui.TextMain : Ui.Accent);
-                }
+                var bar = new Rect(x - 34f, y, 68f, 6f);
+                Ui.Fill(bar, new Color(0, 0, 0, 0.75f));
+                Ui.Fill(new Rect(bar.x + 1f, bar.y + 1f, (bar.width - 2f) * enemy.Awareness, bar.height - 2f),
+                    Color.Lerp(Ui.Warn, Ui.Accent, enemy.Awareness));
             }
         }
 
@@ -122,7 +82,6 @@ namespace AulaFSM
             float x = 36f, y = 28f;
 
             // Esquerda: operação + vida + diamantes
-            var left = new Rect(x, y, 360f, 112f);
             Ui.Tex(new Rect(0, 0, 640f, 190f), Ui.HGradient, new Color(0, 0, 0, 0.55f));
             Ui.Text(new Rect(x, y, 360f, 18f), $"OP {gm.LevelIndex + 1:00}  //  {gm.Level.Name.ToUpperInvariant()}", 14f, Ui.TextDim, Ui.Font.Mono, TextAnchor.MiddleLeft, 2f);
             Ui.Text(new Rect(x, y + 26f, 100f, 18f), "VIDA", 12f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleLeft, 2f);
@@ -161,44 +120,6 @@ namespace AulaFSM
 
             Ui.Alpha = 1f;
             Ui.Offset = Vector2.zero;
-        }
-
-        // --------------------------------------------------------------- Painel de debug das FSMs
-        private void DrawDebugPanel()
-        {
-            const float width = 380f;
-            float x = Ui.W - width - 24f;
-            float y = 150f;
-
-            float height = 44f;
-            foreach (var o in _owners) height += 30f + Mathf.Min(3, o.StateMachine.History.Count) * 17f + 8f;
-            height = Mathf.Min(height, Ui.H - y - 90f);
-            var panel = new Rect(x, y, width, height);
-            Ui.Fill(panel, Ui.A(Ui.Black, 0.72f));
-            Ui.Frame(panel, Ui.A(Ui.Line, 0.9f));
-            Ui.Text(new Rect(x + 14f, y + 10f, width, 18f), "// MÁQUINAS DE ESTADOS", 13f, Ui.TextDim, Ui.Font.Mono, TextAnchor.MiddleLeft, 1.5f);
-            Ui.Text(new Rect(x, y + 10f, width - 14f, 18f), "F1", 12f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleRight);
-            y += 40f;
-
-            foreach (var owner in _owners)
-            {
-                if (y > panel.yMax - 30f) break;
-                var sm = owner.StateMachine;
-                var st = sm.CurrentState;
-                Ui.Fill(new Rect(x + 14f, y + 7f, 6f, 6f), st != null ? st.DebugColor : Color.white);
-                Ui.Text(new Rect(x + 28f, y, 150f, 20f), owner.DisplayName, 15f, Ui.TextMain, Ui.Font.Body);
-                Ui.Text(new Rect(x + 150f, y, 170f, 20f), st?.Name, 15f, st != null ? st.DebugColor : Color.white, Ui.Font.Display, TextAnchor.MiddleLeft, 0.5f);
-                Ui.Text(new Rect(x, y, width - 14f, 20f), $"{sm.TimeInState:0.0}s", 12f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleRight);
-                y += 24f;
-
-                int lines = Mathf.Min(3, sm.History.Count);
-                for (int i = 0; i < lines; i++)
-                {
-                    Ui.Text(new Rect(x + 28f, y, width - 40f, 16f), sm.History[i], 11.5f, i == 0 ? Ui.TextDim : Ui.TextFaint, Ui.Font.Mono);
-                    y += 17f;
-                }
-                y += 14f;
-            }
         }
     }
 }

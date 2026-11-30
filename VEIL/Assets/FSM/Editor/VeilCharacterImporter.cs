@@ -44,7 +44,7 @@ namespace AulaFSM.EditorTools
         private static readonly string[] Additive = { "LeanLeft", "LeanRight", "LeanNeutral" };
 
         /// <summary>Mudar este número obriga o Unity a reimportar os FBX da personagem com as regras atuais.</summary>
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5; // 5: escala pela altura real (vértices) igual à dos guardas
 
         [InitializeOnLoadMethod]
         private static void CreateFolderOnLoad() => EditorApplication.delayCall += EnsureFolder;
@@ -219,11 +219,59 @@ namespace AulaFSM.EditorTools
                 return false;
             }
 
-            var rigInfo = BuildController(clips, out string report);
-            BuildPrefab(model, rigInfo);
+            // Escala a partir da altura REAL (vértices), não das bounds do SkinnedMeshRenderer (que têm margem)
+            var fit = MeasureFit(model);
+            var rigInfo = BuildController(clips, fit.scale, out string report);
+            BuildPrefab(model, rigInfo, fit);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[VEIL] Personagem 3D pronta → {PrefabPath}\n{report}");
+            Debug.Log($"[VEIL] Personagem 3D pronta → {PrefabPath}\n{report}\n" +
+                      $"Altura real {fit.rawHeight:F3} m × escala {fit.scale:F4} = {fit.rawHeight * fit.scale:F3} m (guardas: {Visuals.CharacterFactory.CharacterHeight} m) · pés a {fit.groundOffset:+0.000;-0.000} m");
             return true;
+        }
+
+        /// <summary>Medida do modelo na pose de referência a partir dos vértices deformados (BakeMesh).</summary>
+        private struct Fit
+        {
+            public float rawHeight, scale, groundOffset;
+        }
+
+        /// <summary>
+        /// Mede a altura real do modelo (vértice mais baixo → mais alto) e calcula a escala para ficar com a altura
+        /// dos guardas. As bounds do SkinnedMeshRenderer NÃO servem: o Unity guarda-as com margem
+        /// (no VEIL iam de −0,11 m a 1,69 m para uma malha de 1,68 m) e o boneco ficava pequeno de mais.
+        /// </summary>
+        private static Fit MeasureFit(GameObject model)
+        {
+            var go = (GameObject)Object.Instantiate(model);
+            go.transform.position = Vector3.zero;
+            go.transform.rotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
+            float minY = float.MaxValue, maxY = float.MinValue;
+            var baked = new Mesh();
+            foreach (var r in go.GetComponentsInChildren<Renderer>())
+            {
+                Vector3[] verts;
+                if (r is SkinnedMeshRenderer smr) { smr.BakeMesh(baked, true); verts = baked.vertices; }
+                else if (r.TryGetComponent<MeshFilter>(out var mf) && mf.sharedMesh != null) verts = mf.sharedMesh.vertices;
+                else continue;
+                foreach (var v in verts)
+                {
+                    float y = r.transform.TransformPoint(v).y;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+            Object.DestroyImmediate(baked);
+            Object.DestroyImmediate(go);
+
+            var fit = new Fit { rawHeight = 1f, scale = 1f, groundOffset = 0f };
+            if (maxY > minY + 0.01f)
+            {
+                fit.rawHeight = maxY - minY;
+                fit.scale = Visuals.CharacterFactory.CharacterHeight / fit.rawHeight;
+                fit.groundOffset = -minY * fit.scale; // pés exatamente no chão
+            }
+            return fit;
         }
 
         private static void EnsureFolder()
@@ -259,7 +307,7 @@ namespace AulaFSM.EditorTools
             public bool hasCrouch, hasTurns, hasStartStop, hasLean, hasFidgets, hasAlert;
         }
 
-        private static RigData BuildController(Dictionary<string, AnimationClip> clips, out string report)
+        private static RigData BuildController(Dictionary<string, AnimationClip> clips, float scale, out string report)
         {
             var info = new RigData();
             AnimationClip Get(string n) => clips.TryGetValue(n, out var c) ? c : null;
@@ -275,6 +323,13 @@ namespace AulaFSM.EditorTools
             if (speeds.TryGetValue("Run", out var r)) info.runSpeed = r;
             if (speeds.TryGetValue("CrouchWalk", out var cw)) info.crouchSpeed = cw;
             if (speeds.TryGetValue("SneakRun", out var sr) && Get("SneakRun") != null) info.sneakRunSpeed = sr;
+
+            // As velocidades nativas estão nas unidades do modelo original: com o modelo escalado, o passo no mundo
+            // também escala → os limiares da Blend Tree acompanham (sem os pés a deslizar)
+            info.walkSpeed *= scale;
+            info.runSpeed *= scale;
+            info.crouchSpeed *= scale;
+            info.sneakRunSpeed *= scale;
 
             AssetDatabase.DeleteAsset(ControllerPath);
             var ctrl = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -540,7 +595,7 @@ namespace AulaFSM.EditorTools
             return mat;
         }
 
-        private static void BuildPrefab(GameObject model, RigData info)
+        private static void BuildPrefab(GameObject model, RigData info, Fit fit)
         {
             var root = (GameObject)PrefabUtility.InstantiatePrefab(model);
             PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
@@ -553,14 +608,9 @@ namespace AulaFSM.EditorTools
             anim.applyRootMotion = false;
             anim.cullingMode = AnimatorCullingMode.AlwaysAnimate;
 
-            // Altura de jogo: 1,8 m (a cápsula do jogador tem 2 m)
-            var renderers = root.GetComponentsInChildren<Renderer>();
-            if (renderers.Length > 0)
-            {
-                var b = renderers[0].bounds;
-                foreach (var r in renderers) b.Encapsulate(r.bounds);
-                if (b.size.y > 0.01f) root.transform.localScale *= 1.8f / b.size.y;
-            }
+            // Altura de jogo = altura dos guardas (CharacterFactory.CharacterHeight), medida nos vértices reais.
+            // Escala UNIFORME só na raiz: o esqueleto, a malha e as animações mantêm as proporções.
+            root.transform.localScale = Vector3.one * fit.scale;
 
             // Materiais URP (os do FBX podem vir com o shader Standard → cor-de-rosa)
             foreach (var r in root.GetComponentsInChildren<Renderer>())
@@ -590,6 +640,8 @@ namespace AulaFSM.EditorTools
             rig.hasLean = info.hasLean;
             rig.hasFidgets = info.hasFidgets;
             rig.hasAlert = info.hasAlert;
+            rig.measuredHeight = fit.rawHeight * fit.scale;
+            rig.groundOffset = fit.groundOffset;
             ComputeKnifeGrip(anim, root.transform, rig);
 
             Directory.CreateDirectory(Path.GetDirectoryName(PrefabPath));

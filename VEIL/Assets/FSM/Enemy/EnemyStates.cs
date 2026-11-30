@@ -445,7 +445,7 @@ namespace AulaFSM.Enemy
                 _modelStartLocalPos = _model.localPosition;
 
                 // A arma salta da mão
-                var weapon = _model.Find("WeaponPivot");
+                var weapon = _model.Find("Body/WeaponPivot") ?? _model.Find("WeaponPivot"); // com/sem pivôs de animação
                 if (weapon != null)
                 {
                     weapon.SetParent(null, true);

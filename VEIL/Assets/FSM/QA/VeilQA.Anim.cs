@@ -75,7 +75,10 @@ namespace AulaFSM.QA
             {
                 Log($"    malha: {smr.sharedMesh.vertexCount} vértices, {smr.sharedMesh.triangles.Length / 3} triângulos, {smr.sharedMaterials.Length} materiais, {smr.bones.Length} ossos");
                 Check(smr.sharedMaterials.All(m => m != null && m.shader != null && m.shader.isSupported && !m.shader.name.Contains("Error")), "Materiais da personagem válidos (URP, sem shaders em falta)");
-                Check(Mathf.Abs(smr.bounds.size.y - 1.8f) < 0.15f, $"Altura da personagem ≈ 1,8 m ({smr.bounds.size.y:F2} m)");
+                // Altura real (vértices) = altura dos guardas; as bounds do SkinnedMeshRenderer têm margem e não servem
+                var (lo, hi) = BakedHeight(smr);
+                Check(Mathf.Abs((hi - lo) - CharacterFactory.CharacterHeight) < 0.08f,
+                    $"Altura da personagem = altura dos guardas ≈ {CharacterFactory.CharacterHeight} m ({hi - lo:F2} m; bounds com margem {smr.bounds.size.y:F2} m)");
             }
 
             var guards = SetGuardsActive(false);
@@ -201,20 +204,53 @@ namespace AulaFSM.QA
             Check(lag < 1.5f, $"Corpo visível alinhado com a direção real ao parar (desvio {lag:F1}°)");
         }
 
+        /// <summary>Regista a rotação final (a que é desenhada) de um Transform, depois de todos os LateUpdate.</summary>
+        [DefaultExecutionOrder(10000)]
+        private class RenderedYawProbe : MonoBehaviour
+        {
+            public Transform target;
+            public float yaw, dt;
+            public int frame;
+            private void LateUpdate()
+            {
+                if (target == null) return;
+                yaw = target.eulerAngles.y;
+                dt = Time.deltaTime;
+                frame = Time.frameCount;
+            }
+        }
+
         private IEnumerator TurnCheck(PlayerController player, PlayerAnimator pa)
         {
             Vector3 pos = player.transform.position;
             Vector3 behind = pos - player.transform.forward * 4f;
             if (!NavMesh.SamplePosition(behind, out var hit, 2f, NavMesh.AllAreas)) yield break;
-            float maxStep = 0f, lastYaw = player.model.eulerAngles.y;
+            // Mede o corpo como é DESENHADO: depois do LateUpdate (onde o PlayerAnimator suaviza a viragem).
+            // Ler a meio do frame (numa corrotina) mistura a raiz já rodada com o corpo ainda do frame anterior
+            // e inventa "picos" que nunca aparecem no ecrã — sobretudo num frame mais longo.
+            var probe = player.gameObject.AddComponent<RenderedYawProbe>();
+            probe.target = player.model;
+            yield return null;
+            yield return null;
+            float maxStep = 0f, lastYaw = probe.yaw;
+            int lastFrame = probe.frame;
+            string spike = "";
             player.SetDestination(hit.position);
             for (int i = 0; i < 25; i++)
             {
                 yield return null;
-                float y = player.model.eulerAngles.y;
-                maxStep = Mathf.Max(maxStep, Mathf.Abs(Mathf.DeltaAngle(lastYaw, y)) / Mathf.Max(0.001f, Time.deltaTime));
-                lastYaw = y;
+                if (probe.frame == lastFrame) continue;
+                lastFrame = probe.frame;
+                float step = Mathf.Abs(Mathf.DeltaAngle(lastYaw, probe.yaw)) / Mathf.Max(0.001f, probe.dt);
+                if (step > maxStep)
+                {
+                    maxStep = step;
+                    spike = $"frame {i}: corpo {Mathf.DeltaAngle(lastYaw, probe.yaw):0.0}° em {probe.dt * 1000f:0.0} ms";
+                }
+                lastYaw = probe.yaw;
             }
+            Destroy(probe);
+            Log($"    diag viragem: {spike}");
             Check(maxStep < 1700f, $"Mudança de direção de 180° suave no corpo visível (pico {maxStep:F0}°/s; o jogador roda a {player.rotationSpeed:F0}°/s)");
             float t = 0f;
             while (player.HasMoveInput && t < 4f) { t += Time.deltaTime; yield return null; }

@@ -81,7 +81,7 @@ namespace AulaFSM.Core
         public event Action<IState, IState, string> StateChanged;
 
         /// <summary>Se true, escreve cada transição na Consola do Unity.</summary>
-        public bool LogTransitions = true;
+        public bool LogTransitions = false;
 
         public StateMachine(string ownerName)
         {

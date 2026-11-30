@@ -156,9 +156,12 @@ namespace AulaFSM.Visuals
                 foreach (float x in new[] { -0.45f, 0.45f })
                     Piece(PrimitiveType.Cube, go.transform, new Vector3(x, 0.95f, -0.25f), new Vector3(0.06f, 0.8f, 0.06f), dark);
                 Piece(PrimitiveType.Cube, go.transform, new Vector3(0f, 1f, 0.45f), new Vector3(0.9f, 1.6f, 0.1f), dark);
+                // Garfos e palete com a caixa DENTRO do colisor (entre o mastro, z 0,5, e o limite do colisor, z 0,95).
+                // Antes iam até z 1,2–1,25 e a caixa ficava 0,25 m fora do colisor → as balas e o jogador atravessavam-na.
+                // Encolher o visual (em vez de alargar o colisor) mantém o NavMesh e as rotas exatamente iguais.
                 foreach (float x in new[] { -0.3f, 0.3f })
-                    Piece(PrimitiveType.Cube, go.transform, new Vector3(x, 0.1f, 0.85f), new Vector3(0.1f, 0.05f, 0.8f), dark);
-                var pallet = Piece(PrimitiveType.Cube, go.transform, new Vector3(0f, 0.35f, 0.85f), new Vector3(0.8f, 0.5f, 0.7f), Mat(Color.white, ProceduralTextures.Crate), false);
+                    Piece(PrimitiveType.Cube, go.transform, new Vector3(x, 0.1f, 0.72f), new Vector3(0.1f, 0.05f, 0.45f), dark);
+                var pallet = Piece(PrimitiveType.Cube, go.transform, new Vector3(0f, 0.35f, 0.72f), new Vector3(0.8f, 0.5f, 0.44f), Mat(Color.white, ProceduralTextures.Crate), false);
             }
             return go;
         }

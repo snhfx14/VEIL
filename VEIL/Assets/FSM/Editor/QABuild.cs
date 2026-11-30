@@ -28,6 +28,7 @@ namespace AulaFSM.EditorTools
             // Em batchmode o EditorApplication.delayCall do importador não corre antes deste método:
             // gerar já o Animator Controller e o prefab da personagem (se existirem FBX em Assets/VEIL/Character)
             for (int attempt = 0; attempt < 3 && !VeilCharacterImporter.Build(true); attempt++) AssetDatabase.Refresh();
+            GuardAnimationBuilder.Build(); // Animator Controller e animações dos guardas
             bool ok = Run(path);
             if (Application.isBatchMode) EditorApplication.Exit(ok ? 0 : 1);
         }

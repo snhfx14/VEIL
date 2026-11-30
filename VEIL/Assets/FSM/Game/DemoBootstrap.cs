@@ -87,7 +87,7 @@ namespace AulaFSM
             missionManager.Init(_mission);
 
             new GameObject("GameManager").AddComponent<GameManager>();
-            new GameObject("DebugHUD").AddComponent<DebugHUD>();
+            new GameObject("GameHUD").AddComponent<GameHUD>();
             new GameObject("MissionHUD").AddComponent<MissionHUD>();
             new GameObject("MenuUI").AddComponent<MenuUI>();
             new GameObject("PathVisual").AddComponent<PathVisual>().player = player;
@@ -362,8 +362,12 @@ namespace AulaFSM
             if (!string.IsNullOrEmpty(guard.KeycardId))
             {
                 // cartão visível à cintura (pista visual para o jogador atento)
+                // preso ao pivô do corpo (anca) para acompanhar a animação
                 var model = guard.transform.Find("Model");
-                var card = Gfx.Part(PrimitiveType.Cube, "Keycard", model != null ? model : guard.transform, new Vector3(0.3f, 0.85f, -0.12f),
+                var body = model != null ? model.Find("Body") : null;
+                Transform parent = body != null ? body : model != null ? model : guard.transform;
+                Vector3 pos = body != null ? new Vector3(0.3f, 0.85f - CharacterFactory.HipHeight, -0.12f) : new Vector3(0.3f, 0.85f, -0.12f);
+                var card = Gfx.Part(PrimitiveType.Cube, "Keycard", parent, pos,
                     new Vector3(0.05f, 0.2f, 0.14f), new Color(1f, 0.72f, 0.2f), outlineWidth: 0.01f);
                 card.GetComponent<Renderer>().material = Gfx.MakeGlow(new Color(1f, 0.72f, 0.2f));
             }
@@ -482,7 +486,9 @@ namespace AulaFSM
 
             var model = Instantiate(prefab, root, false);
             model.name = "Model";
-            model.transform.localPosition = Vector3.zero;
+            // Pés (vértice mais baixo) exatamente no chão, segundo a medição do importador
+            var rigInfo = model.GetComponent<CharacterRigInfo>();
+            model.transform.localPosition = Vector3.up * (rigInfo != null ? rigInfo.groundOffset : 0f);
             model.transform.localRotation = Quaternion.identity;
             var pivot = new GameObject("WeaponPivot").transform;
             pivot.SetParent(model.transform, false);
@@ -557,6 +563,10 @@ namespace AulaFSM
             ai.investigatesCorpses = data.CorpseInvestigation;
             ai.allyAlertRadius *= data.RadioRange;
             ai.corpseAlertRadius *= data.RadioRange;
+
+            // Animações (Idle/Walk/Run/Turn) por Animator + Blend Tree, sincronizadas com o NavMeshAgent
+            // (depois do EnemyAI e do Health: o guarda tem de ter um só "cérebro")
+            GuardAnimator.Attach(root, rig.Model);
 
             // LANTERNA: luz spot verdadeira, na ponta da arma, com o mesmo ângulo e alcance da visão do guarda.
             // As caixas fazem sombra → o jogador pode esconder-se na sombra.

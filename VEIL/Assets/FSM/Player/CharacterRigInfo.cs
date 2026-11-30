@@ -27,6 +27,12 @@ namespace AulaFSM.Player
         [Tooltip("Postura de combate (AlertIdle).")]
         public bool hasAlert;
 
+        [Header("Escala e apoio no chão (calculados pelo importador a partir dos vértices reais)")]
+        [Tooltip("Altura real da personagem já escalada (m). Deve coincidir com a dos guardas.")]
+        public float measuredHeight;
+        [Tooltip("Deslocamento vertical para os pés (vértice mais baixo) ficarem exatamente no chão.")]
+        public float groundOffset;
+
         [Header("Faca na mão direita (calculado na pose de referência)")]
         public bool hasKnifeGrip;
         public Vector3 knifeLocalPosition;

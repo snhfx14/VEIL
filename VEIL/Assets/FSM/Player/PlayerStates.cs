@@ -220,12 +220,11 @@ namespace AulaFSM.Player
     }
 
     // =====================================================================
-    //  FERIDO — levou um tiro: empurrão (knockback) e fica invulnerável por um tempo.
+    //  FERIDO — levou um tiro: sangue, som e reação, invulnerável por um instante. Sem knockback e sem parar o movimento.
     // =====================================================================
     public class PlayerHurtState : State<PlayerController>
     {
         private float _timer;
-        private Vector3 _knockback;
 
         public PlayerHurtState(PlayerController owner) : base(owner) { }
         public override string Name => "Ferido";
@@ -237,19 +236,19 @@ namespace AulaFSM.Player
             _timer = 0f;
             Vector3 away = Owner.transform.position - Owner.LastHitSource;
             away.y = 0f;
-            _knockback = (away.sqrMagnitude > 0.01f ? away.normalized : -Owner.transform.forward) * Owner.knockbackSpeed;
             Owner.Health.SetInvulnerable(Owner.invulnerabilityAfterHit);
             Owner.SetBodyColor(DebugColor);
             CameraFollow.Shake(0.25f, 0.25f);
-            Blood.Spawn(Owner.transform.position + Vector3.up * 1.1f, _knockback.normalized, 0.6f);
+            Blood.Spawn(Owner.transform.position + Vector3.up * 1.1f, away.sqrMagnitude > 0.01f ? away.normalized : -Owner.transform.forward, 0.6f);
             Sfx.Play(Sfx.Hurt, 0.8f);
         }
 
         public override void Tick(float dt)
         {
             _timer += dt;
-            float decay = 1f - Mathf.Clamp01(_timer / Owner.hurtDuration);
-            Owner.Move(_knockback * decay, dt);
+            // Sem knockback: o tiro não empurra nem prende o jogador — continua a seguir o caminho para fugir da mira
+            Owner.Move(Owner.MoveInput * Owner.moveSpeed, dt);
+            Owner.FaceDirection(Owner.MoveInput, dt);
         }
 
         public override void Exit() => Owner.ResetBodyColor();

@@ -651,9 +651,6 @@ namespace AulaFSM
 
             bool vs = Widgets.Toggle("set/vsync", new Rect(rx, y + 3 * rowH, rw, rowH), "Sincronização vertical", GameSettings.VSync, "EVITA CORTES NA IMAGEM");
             if (vs != GameSettings.VSync) GameSettings.SetVSync(vs);
-
-            bool fsm = Widgets.Toggle("set/fsm", new Rect(rx, y + 4 * rowH, rw, rowH), "Painel das máquinas de estados", GameSettings.ShowFsmPanel, "TECLA F1 DURANTE O JOGO");
-            if (fsm != GameSettings.ShowFsmPanel) GameSettings.SetFsmPanel(fsm);
         }
 
         private static readonly string[,] Controls =
@@ -663,7 +660,6 @@ namespace AulaFSM
             { "CLIQUE NUM GUARDA", "Perseguir o guarda (aproxima-se por trás)" },
             { "PERTO DE UM GUARDA", "Eliminação automática (frente, lado ou costas)" },
             { "P / ESC", "Pausa" },
-            { "F1", "Mostrar / esconder o painel das FSM" },
         };
 
         private static void DrawControls(Rect body)
