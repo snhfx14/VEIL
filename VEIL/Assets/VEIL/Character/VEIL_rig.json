@@ -1,0 +1,170 @@
+{
+  "source": "VEIL procedural (Blender 5.1.2)",
+  "speeds": {
+    "Walk": 1.5,
+    "Run": 6.5,
+    "CrouchWalk": 1.3,
+    "SneakRun": 6.5
+  },
+  "additive": [
+    "LeanLeft",
+    "LeanRight",
+    "LeanNeutral"
+  ],
+  "oneShot": [
+    "IdleLook",
+    "IdleShift",
+    "StartWalk",
+    "StopWalk",
+    "StabFront",
+    "StabBack",
+    "HitReaction",
+    "Death"
+  ],
+  "clips": {
+    "Run": {
+      "frames": 20,
+      "seconds": 0.633,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "SneakRun": {
+      "frames": 19,
+      "seconds": 0.6,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "Walk": {
+      "frames": 26,
+      "seconds": 0.833,
+      "loop": true,
+      "overshoot_cm": 0.77
+    },
+    "CrouchWalk": {
+      "frames": 31,
+      "seconds": 1.0,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "Idle": {
+      "frames": 301,
+      "seconds": 10.0,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "AlertIdle": {
+      "frames": 91,
+      "seconds": 3.0,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "CrouchIdle": {
+      "frames": 121,
+      "seconds": 4.0,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "IdleLook": {
+      "frames": 163,
+      "seconds": 5.4,
+      "loop": false,
+      "overshoot_cm": 0.0
+    },
+    "IdleShift": {
+      "frames": 145,
+      "seconds": 4.8,
+      "loop": false,
+      "overshoot_cm": 0.0
+    },
+    "StartWalk": {
+      "frames": 12,
+      "seconds": 0.367,
+      "loop": false,
+      "overshoot_cm": 0.0
+    },
+    "StopWalk": {
+      "frames": 17,
+      "seconds": 0.533,
+      "loop": false,
+      "overshoot_cm": 0.0
+    },
+    "TurnLeft": {
+      "frames": 21,
+      "seconds": 0.667,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "TurnRight": {
+      "frames": 21,
+      "seconds": 0.667,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "LeanLeft": {
+      "frames": 3,
+      "seconds": 0.067,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "LeanRight": {
+      "frames": 3,
+      "seconds": 0.067,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "LeanNeutral": {
+      "frames": 3,
+      "seconds": 0.067,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "StabFront": {
+      "frames": 16,
+      "seconds": 0.5,
+      "loop": false,
+      "overshoot_cm": 0.0
+    },
+    "StabBack": {
+      "frames": 19,
+      "seconds": 0.6,
+      "loop": false,
+      "overshoot_cm": 0.0
+    },
+    "Typing": {
+      "frames": 61,
+      "seconds": 2.0,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "Search": {
+      "frames": 55,
+      "seconds": 1.8,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "Sabotage": {
+      "frames": 73,
+      "seconds": 2.4,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "UseDoor": {
+      "frames": 46,
+      "seconds": 1.5,
+      "loop": true,
+      "overshoot_cm": 0.0
+    },
+    "HitReaction": {
+      "frames": 13,
+      "seconds": 0.4,
+      "loop": false,
+      "overshoot_cm": 0.0
+    },
+    "Death": {
+      "frames": 40,
+      "seconds": 1.3,
+      "loop": false,
+      "overshoot_cm": 0.0
+    }
+  }
+}

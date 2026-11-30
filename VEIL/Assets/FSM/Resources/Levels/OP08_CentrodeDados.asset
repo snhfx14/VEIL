@@ -1,0 +1,185 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP08_CentrodeDados
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 8
+  version: 4
+  data:
+    Name: Centro de Dados
+    Location: "Centro de dados Aurora \xB7 ala t\xE9cnica"
+    Hint: "O n\xFAcleo abre com o cart\xE3o do administrador ou a partir do centro
+      de opera\xE7\xF5es."
+    DefaultZone: h
+    DefaultZoneName: "CORREDOR T\xC9CNICO"
+    Map:
+    - Z..Q.XW.............WRR.T.RR
+    - ......W.RRRRR..RRRRRW.......
+    - ......W......E......W.R...R.
+    - Q.......RRRRR..RRRRRW...H...
+    - ......W.............W.R...R.
+    - ..G...W.RRRRR..RRRRRW...I...
+    - WWWWWWW.............WR.....R
+    - ..........C.........WWWWDWWW
+    - .S..........................
+    - QQ.QQ.W.RRRRR..RRRRRWM.M.M.M
+    - ............F........C......
+    - ..X...W.RRRRR..RRRRRW...T...
+    - E.....W.............WM.M.E.M
+    - QQ..QQW.RRRRR..RRRRRW.......
+    - WWWWWWW.....C.......WWWWWWWW
+    - WWWW....WWWWW..WWWWW....WWWW
+    - ..V.....##.......##.....V...
+    - .....E..........C.........G.
+    - .G...oo.......##.......oo...
+    - P...........................
+    Rooms:
+    - "m 0,0 5,5 COMUNICA\xC7\xD5ES \xB7 SA\xCDDA DO TELHADO"
+    - s 8,0 19,6 SALA DE SERVIDORES A
+    - "v 21,0 27,6 N\xDACLEO DE DADOS"
+    - "e 0,9 5,13 SALA EL\xC9TRICA"
+    - s 8,9 19,13 SALA DE SERVIDORES B
+    - "c 21,9 27,13 CENTRO DE OPERA\xC7\xD5ES"
+    - w 0,16 27,19 DOCA DE CARGA
+    Routes:
+    - 13,2 8,2 8,6 19,6 19,2
+    - 23,2 23,5
+    - 1,8 26,8
+    - 12,10 19,12 8,14 8,10
+    - 0,12 4,10 4,12
+    - 25,12 22,10 26,10 22,13
+    - 8,17 24,17 24,19 10,19
+    GuardViewDistance: 10
+    GuardChaseSpeed: 5
+    GuardConfirmTime: 0.16
+    GuardReaction: 1.1
+    CorpseInvestigation: 1
+    RadioRange: 1.25
+    CameraRange: 9.5
+    CameraDetectTime: 0.85
+    Mission:
+      codename: "N\xD3 ZERO"
+      briefing: "O servidor principal do Aurora guarda a chave de encripta\xE7\xE3o
+        de uma rede inteira. Corta a energia, entra no n\xFAcleo e copia o disco."
+      objectives:
+      - id: power
+        title: "Cortar a energia da instala\xE7\xE3o"
+        type: 8
+        optional: 0
+        tag: power
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: door
+        title: "Aceder ao n\xFAcleo de dados"
+        type: 7
+        optional: 0
+        tag: core
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: hack
+        title: Hackear o servidor principal
+        type: 4
+        optional: 0
+        tag: central
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: intel
+        title: "Recuperar o disco de encripta\xE7\xE3o"
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: hack
+        important: 1
+      - id: exit
+        title: Escapar pelo telhado
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: card
+        title: "Roubar o cart\xE3o do administrador"
+        type: 6
+        optional: 1
+        tag: N
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: comms
+        title: "Cortar as comunica\xE7\xF5es"
+        type: 8
+        optional: 1
+        tag: comms
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: T0
+        tag: central
+        label: SERVIDOR PRINCIPAL
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: T1
+        tag: noc
+        label: "CONSOLA DE OPERA\xC7\xD5ES"
+        effect: 1
+        effectTarget: core
+        keycard: 
+      - key: X0
+        tag: comms
+        label: ANTENA
+        effect: 4
+        effectTarget: 
+        keycard: 
+      - key: X1
+        tag: power
+        label: GERADOR PRINCIPAL
+        effect: 3
+        effectTarget: 
+        keycard: 
+      - key: D0
+        tag: core
+        label: "N\xDACLEO"
+        effect: 0
+        effectTarget: 
+        keycard: N
+      - key: I0
+        tag: 
+        label: "DISCO DE ENCRIPTA\xC7\xC3O"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: "SA\xCDDA DO TELHADO"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 5
+        keycard: N
+        targetTag: 
+        label: ADMINISTRADOR

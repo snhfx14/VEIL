@@ -156,17 +156,5 @@ namespace AulaFSM.Visuals
             rig.AimLaser = laser;
             return rig;
         }
-
-        /// <summary>Cristal (diamante): dois "cones" feitos de cubos rodados.</summary>
-        public static GameObject BuildGem(Transform parent, Vector3 position)
-        {
-            var gem = new GameObject("Crystal");
-            gem.transform.SetParent(parent, false);
-            gem.transform.position = position;
-            var color = new Color(0.25f, 0.95f, 0.95f);
-            Gfx.Part(PrimitiveType.Cube, "Core", gem.transform, Vector3.zero, Vector3.one * 0.5f, color, euler: new Vector3(45f, 0f, 45f));
-            Gfx.Part(PrimitiveType.Cube, "Shine", gem.transform, new Vector3(0f, 0.12f, 0f), Vector3.one * 0.22f, new Color(0.85f, 1f, 1f), outline: false, euler: new Vector3(45f, 45f, 0f));
-            return gem;
-        }
     }
 }

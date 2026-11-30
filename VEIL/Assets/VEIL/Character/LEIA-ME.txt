@@ -1,0 +1,26 @@
+VEIL — PERSONAGEM 3D
+=====================
+A personagem do jogador (operacional tático, esqueleto Humanoid com nomes Mixamo) e as suas animações são
+geradas pelo Blender em modo background a partir de  Tools/Blender/veil_character.py  (na raiz do projeto).
+
+  Unity:  VEIL > Personagem > Gerar personagem e animações com o Blender (em segundo plano)
+  ou na linha de comandos:
+     blender -b --factory-startup --python Tools/Blender/veil_character.py -- Assets/VEIL/Character
+
+O gerador escreve aqui Character.fbx, um FBX por animação e VEIL_rig.json (velocidades nativas dos ciclos,
+para a velocidade das animações acompanhar a velocidade real e os pés não deslizarem). O importador do Unity
+configura tudo sozinho (Humanoid, Animator Controller com Blend Trees e camada aditiva de inclinação,
+prefab em Assets/FSM/Resources/VEIL_PlayerCharacter.prefab). No Play, a personagem nova substitui a antiga.
+
+ANIMAÇÕES (nomes dos ficheiros)
+  Locomoção:  Idle · Walk · Run · CrouchIdle · CrouchWalk · SneakRun · StartWalk · StopWalk · TurnLeft · TurnRight
+  Vida/alerta: IdleLook · IdleShift (variações de Idle) · AlertIdle (postura de combate)
+  Inclinação (camada aditiva): LeanLeft · LeanRight · LeanNeutral
+  Ações:      StabFront · StabBack · Typing · Search · Sabotage · UseDoor · HitReaction · Death
+
+ALTERNATIVA: MIXAMO
+  Podes substituir qualquer ficheiro por uma animação do Mixamo com o mesmo nome
+  (Format: FBX for Unity · Skin: Without Skin · 30 fps · In Place). Para trocar também o modelo, usa um
+  Character.fbx do Mixamo (T-pose) e apaga VEIL_rig.json (passam a usar-se velocidades por defeito,
+  ajustáveis no componente CharacterRigInfo do prefab).
+  Se precisares de repetir a configuração: menu  VEIL > Personagem > Reconstruir.

@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP02_Docas
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 2
+  version: 4
+  data:
+    Name: Docas
+    Location: Terminal de contentores Norte
+    Hint: "Os contentores tapam a vis\xE3o; as caixas baixas n\xE3o."
+    DefaultZone: d
+    DefaultZoneName: TERMINAL DE CONTENTORES
+    Map:
+    - ......NNNN....NNNN
+    - .G....NNNN..F.NNNN
+    - ..................
+    - ..NNN....WWWWWWW..
+    - ..NNN....W.J..IW..
+    - .........W.J...W..
+    - ..oo.....WWW.WWW..
+    - .....E............
+    - NNN...##....NNN..G
+    - NNN...##....NNN...
+    - ................E.
+    - ..NNNN.....oo..NNN
+    - .G..........P..NNN
+    - ..................
+    - Z.................
+    Rooms:
+    - "o 10,4 14,5 ESCRIT\xD3RIO PORTU\xC1RIO"
+    - "x 0,13 2,14 RAMPA DE EVACUA\xC7\xC3O"
+    Routes:
+    - 12,1 12,2 16,2 16,7 12,7
+    - 5,7 8,7 8,2 2,2
+    - 16,10 16,7 10,7
+    GuardViewDistance: 8
+    GuardChaseSpeed: 4
+    GuardConfirmTime: 0.35
+    GuardReaction: 0.85
+    CorpseInvestigation: 0
+    RadioRange: 0.8
+    CameraRange: 9
+    CameraDetectTime: 0.9
+    Mission:
+      codename: "MAR\xC9 BAIXA"
+      briefing: "Um manifesto de carga prova o contrabando. Est\xE1 no escrit\xF3rio
+        portu\xE1rio. Recupera-o e desaparece pela rampa a sudoeste."
+      objectives:
+      - id: intel
+        title: Recuperar o manifesto de carga
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: exit
+        title: "Escapar pela rampa de evacua\xE7\xE3o"
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: intel
+        important: 0
+      - id: kill
+        title: Eliminar todos os guardas
+        type: 0
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: I0
+        tag: 
+        label: MANIFESTO DE CARGA
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: RAMPA
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards: []

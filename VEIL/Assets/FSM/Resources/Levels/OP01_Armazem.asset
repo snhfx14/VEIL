@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP01_Armazem
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 1
+  version: 4
+  data:
+    Name: "Armaz\xE9m"
+    Location: "Armaz\xE9m 7 \xB7 zona portu\xE1ria"
+    Hint: "Aproxima-te por tr\xE1s ou por entre as prateleiras e elimina os guardas."
+    DefaultZone: w
+    DefaultZoneName: "ARMAZ\xC9M 7"
+    Map:
+    - ...........W.G..
+    - .UUU.UUU...W.JI.
+    - ...........W....
+    - .UUU.UUU...WW.WW
+    - E...............
+    - .UUU.UUU..##....
+    - ..........##..o.
+    - .UUU.UUU.......G
+    - ............E...
+    - ..oo....##...BB.
+    - ..G.....##...BB.
+    - ................
+    - .......P........
+    Rooms:
+    - "o 12,0 15,2 ESCRIT\xD3RIO DO CAPATAZ"
+    - d 0,11 15,12 CAIS DE CARGA
+    Routes:
+    - 0,4 10,4
+    - 12,8 15,8 15,6 12,6
+    GuardViewDistance: 7.5
+    GuardChaseSpeed: 3.8
+    GuardConfirmTime: 0.4
+    GuardReaction: 0.8
+    CorpseInvestigation: 0
+    RadioRange: 0.8
+    CameraRange: 9
+    CameraDetectTime: 0.9
+    Mission:
+      codename: PRIMEIRO CORTE
+      briefing: "Dois seguran\xE7as vigiam o armaz\xE9m de um contrabandista. Aprende
+        a mover-te entre as prateleiras e a eliminar sem seres visto."
+      objectives:
+      - id: kill
+        title: Eliminar os 2 guardas
+        type: 0
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: intel
+        title: "Recolher a guia de transporte (escrit\xF3rio)"
+        type: 3
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: I0
+        tag: 
+        label: GUIA DE TRANSPORTE
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards: []

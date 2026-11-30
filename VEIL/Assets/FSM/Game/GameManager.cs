@@ -29,6 +29,7 @@ namespace AulaFSM
         public int TotalGems { get; private set; }
         public float PlayTime { get; private set; }
         public bool IsPlaying => StateMachine != null && StateMachine.CurrentState == _playing;
+        public bool IsPaused => StateMachine != null && StateMachine.CurrentState == _paused;
 
         // Estatísticas para a classificação do nível
         public int StealthKills { get; private set; }
@@ -59,9 +60,9 @@ namespace AulaFSM
 
             StateMachine = new StateMachine("Jogo");
             StateMachine.AddTransition(_menu, _ready, () => Consume(ref _startRequested), "carregou em JOGAR");
-            StateMachine.AddTransition(_ready, _playing, () => StateMachine.TimeInState > 1.8f, "começou o nível");
+            StateMachine.AddTransition(_ready, _playing, () => StateMachine.TimeInState > ReadyDuration || Consume(ref _skipBriefing), "começou o nível");
             StateMachine.AddTransition(_playing, _paused, () => PausePressed() || Consume(ref _pauseRequested), "pausa");
-            StateMachine.AddTransition(_playing, _victory, () => EnemiesKilled >= TotalEnemies && Time.time - _lastKillTime > 0.9f, "eliminou todos os alvos");
+            StateMachine.AddTransition(_playing, _victory, () => MissionAccomplished && Time.time - LastProgressTime > 0.9f, "missão cumprida");
             StateMachine.AddTransition(_playing, _gameOver, () => Player != null && Player.Health.IsDead && Player.StateMachine.TimeInState > 1.2f, "o jogador morreu");
             StateMachine.AddTransition(_paused, _playing, () => PausePressed() || Consume(ref _resumeRequested), "retomar");
         }
@@ -86,6 +87,45 @@ namespace AulaFSM
 
         // Usa unscaledDeltaTime para funcionar também em pausa (timeScale = 0)
         private void Update() => StateMachine.Tick(Time.unscaledDeltaTime);
+
+        /// <summary>Duração do briefing: proporcional ao que há para ler (pode ser saltado com clique/Enter).</summary>
+        public float ReadyDuration
+        {
+            get
+            {
+                var m = Mission.MissionManager.Instance;
+                int count = m != null ? m.Objectives.Count : 0;
+                return Mathf.Clamp(3f + 0.6f * count, 3.5f, 9f);
+            }
+        }
+
+        private bool _skipBriefing;
+
+        /// <summary>O jogador saltou o briefing.</summary>
+        public void SkipBriefing() => _skipBriefing = true;
+
+        /// <summary>
+        /// O nível termina quando todos os objetivos OBRIGATÓRIOS da missão estão cumpridos
+        /// (no nível 1 isso é "eliminar os guardas", como antes). Sem missão: eliminar todos os alvos.
+        /// </summary>
+        public bool MissionAccomplished
+        {
+            get
+            {
+                var m = Mission.MissionManager.Instance;
+                return m != null && m.Objectives.Count > 0 ? m.AllRequiredDone : EnemiesKilled >= TotalEnemies;
+            }
+        }
+
+        /// <summary>Último avanço da missão (dá tempo de ver a última eliminação/objetivo antes do ecrã de vitória).</summary>
+        private float LastProgressTime
+        {
+            get
+            {
+                var m = Mission.MissionManager.Instance;
+                return Mathf.Max(_lastKillTime, m != null ? m.LastProgressTime : -99f);
+            }
+        }
 
         // ------------------------------------------------------------------ Chamado pelo jogo
         public void AddPlayTime(float dt) => PlayTime += dt;
@@ -112,7 +152,7 @@ namespace AulaFSM
         public void OnVictory()
         {
             Rating = LevelRating.Evaluate(this);
-            LevelManager.CompleteLevel(LevelIndex, GemsCollected, Rating.Stars);
+            LevelManager.CompleteLevel(LevelIndex, GemsCollected, Rating.Stars, Rating.Rank, PlayTime);
         }
 
         // ------------------------------------------------------------------ Chamado pelos botões do menu
@@ -152,10 +192,12 @@ namespace AulaFSM
             return true;
         }
 
+        /// <summary>P / Esc. Com uma página aberta no menu de pausa (ex.: Definições), Esc volta atrás em vez de retomar.</summary>
         private static bool PausePressed()
         {
             var kb = Keyboard.current;
-            return kb != null && (kb.pKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame);
+            if (kb == null) return false;
+            return kb.pKey.wasPressedThisFrame || (kb.escapeKey.wasPressedThisFrame && !MenuUI.CapturesEscape);
         }
     }
 

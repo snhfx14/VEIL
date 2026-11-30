@@ -93,45 +93,5 @@ namespace AulaFSM.Visuals
         }
     }
 
-    /// <summary>Anel que aparece onde se clicou para mover.</summary>
-    public class ClickMarker : MonoBehaviour
-    {
-        private static Material _material;
-        private float _t;
-        private Material _instance;
-        private Color _color = Color.white;
-
-        public static void Spawn(Vector3 position) => Spawn(position, new Color(1f, 1f, 1f, 0.8f));
-
-        public static void Spawn(Vector3 position, Color color)
-        {
-            if (_material == null) _material = Gfx.MakeGlow(new Color(1f, 1f, 1f, 0.8f));
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            go.name = "ClickMarker";
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.transform.position = new Vector3(position.x, 0.03f, position.z);
-            go.transform.localScale = new Vector3(0.2f, 0.01f, 0.2f);
-            var r = go.GetComponent<Renderer>();
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            var marker = go.AddComponent<ClickMarker>();
-            marker._color = color;
-            marker._instance = new Material(_material);
-            r.sharedMaterial = marker._instance;
-        }
-
-        private void Update()
-        {
-            _t += Time.deltaTime / 0.45f;
-            float s = Mathf.Lerp(0.2f, 1.1f, Mathf.Sqrt(_t));
-            transform.localScale = new Vector3(s, 0.01f, s);
-            var c = new Color(_color.r, _color.g, _color.b, _color.a * (1f - _t));
-            _instance.color = c;
-            if (_instance.HasProperty("_BaseColor")) _instance.SetColor("_BaseColor", c);
-            if (_t >= 1f)
-            {
-                Destroy(_instance);
-                Destroy(gameObject);
-            }
-        }
-    }
+    // (o antigo ClickMarker foi substituído pelo indicador de movimento em PathVisual)
 }

@@ -10,7 +10,7 @@ namespace AulaFSM.Enemy
         private Vector3 _direction;
         private float _speed, _damage, _life = 2f;
         private Vector3 _origin;
-        private readonly RaycastHit[] _hits = new RaycastHit[6];
+        private readonly RaycastHit[] _hits = new RaycastHit[16];
 
         public static void Spawn(Vector3 position, Vector3 direction, float speed, float damage)
         {
@@ -35,7 +35,7 @@ namespace AulaFSM.Enemy
             int bestIndex = -1;
             for (int i = 0; i < count; i++)
             {
-                if (_hits[i].collider.GetComponentInParent<EnemyAI>() != null) continue;
+                if (EnemyAI.IsGuardCollider(_hits[i].collider)) continue;
                 if (_hits[i].distance < best) { best = _hits[i].distance; bestIndex = i; }
             }
 

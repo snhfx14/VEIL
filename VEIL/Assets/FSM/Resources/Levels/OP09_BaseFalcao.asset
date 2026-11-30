@@ -1,0 +1,229 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP09_BaseFalcao
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 9
+  version: 4
+  data:
+    Name: "Base Falc\xE3o"
+    Location: "Base de vigil\xE2ncia Falc\xE3o \xB7 fronteira norte"
+    Hint: "Cinco c\xE2maras e r\xE1dio de longo alcance: um alarme chega a toda a
+      base."
+    DefaultZone: h
+    DefaultZoneName: CORREDOR DA BASE
+    Map:
+    - A.A.A.AWWJ...A...JWWQ.Q.X.Q.Q.
+    - ...I...WW.........WW..........
+    - A.A.A.AWW....T....WW....E.....
+    - .......WW..S......WW..........
+    - A.A.A.AWWJ.......JWWQ.Q...Q.Q.
+    - .......WW.........WW.....C....
+    - .G.....WW.........WW.........G
+    - WWWDWWWWWWWWWDWWWWWWWWWW.WWWWW
+    - ........C............C........
+    - ..............E...............
+    - WWW.WWW..WWWWWDWWWWW..WWWW.WWW
+    - Q...QQW..WM.M...M.MW..Wo.o.o.o
+    - ..X......W....T....W..W...E...
+    - H.....W..W.E.......W...o.o.o.o
+    - Q.QQ.QW..WM.M...M.MW..W......G
+    - WWWWWWW..WWWWWWWWWWW..WWWWWWWW
+    - ..V.....F.......##.....C......
+    - ......##..........S.....oo....
+    - .G..........C.........E.......
+    - P............................Z
+    Rooms:
+    - v 0,0 6,6 ARSENAL
+    - o 9,0 17,6 GABINETE DO COMANDO
+    - m 20,0 29,6 SALA DO RADAR
+    - e 0,11 5,14 GERADORES
+    - "c 10,11 18,14 CENTRO DE VIGIL\xC2NCIA"
+    - b 23,11 29,14 CASERNA
+    - "y 0,16 29,19 PER\xCDMETRO"
+    - x 27,18 29,19 HELIPORTO
+    Routes:
+    - 24,2 21,5 28,5 28,1
+    - 11,3 15,5 10,5
+    - 1,9 28,9
+    - 26,12 23,12 23,14 28,14
+    - 0,13 4,12 1,11
+    - 11,13 17,13 17,12 11,12
+    - 8,16 20,16 20,18 8,18
+    - 18,17
+    - 22,18 27,17 27,19 15,19
+    GuardViewDistance: 10.5
+    GuardChaseSpeed: 5.2
+    GuardConfirmTime: 0.14
+    GuardReaction: 1.15
+    CorpseInvestigation: 1
+    RadioRange: 1.5
+    CameraRange: 10
+    CameraDetectTime: 0.75
+    Mission:
+      codename: "OLHO DE FALC\xC3O"
+      briefing: "A Base Falc\xE3o coordena uma opera\xE7\xE3o militar ilegal. Precisas
+        do cart\xE3o do oficial de servi\xE7o, da rede de c\xE2maras desligada e
+        dos planos guardados no arsenal. O comandante n\xE3o pode sair vivo."
+      objectives:
+      - id: card
+        title: "Roubar o cart\xE3o do oficial de servi\xE7o"
+        type: 6
+        optional: 0
+        tag: F
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: surv
+        title: "Entrar no centro de vigil\xE2ncia"
+        type: 7
+        optional: 0
+        tag: surv
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: cams
+        title: "Desligar a rede de c\xE2maras"
+        type: 5
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: cmddoor
+        title: Entrar no gabinete do comando
+        type: 7
+        optional: 0
+        tag: cmd
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: hack
+        title: Aceder ao computador do comando
+        type: 4
+        optional: 0
+        tag: cmd
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: intel
+        title: "Recuperar os planos de opera\xE7\xE3o (arsenal)"
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: hack
+        important: 1
+      - id: commander
+        title: Neutralizar o comandante
+        type: 1
+        optional: 0
+        tag: commander
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: exit
+        title: Fugir pelo heliporto
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: power
+        title: Sabotar os geradores (blackout)
+        type: 8
+        optional: 1
+        tag: power
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: comms
+        title: "Cortar as comunica\xE7\xF5es do radar"
+        type: 8
+        optional: 1
+        tag: comms
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: T0
+        tag: cmd
+        label: COMPUTADOR DO COMANDO
+        effect: 1
+        effectTarget: armory
+        keycard: 
+      - key: T1
+        tag: surv
+        label: "CONSOLA DE VIGIL\xC2NCIA"
+        effect: 2
+        effectTarget: 
+        keycard: 
+      - key: X0
+        tag: comms
+        label: RADAR
+        effect: 4
+        effectTarget: 
+        keycard: 
+      - key: X1
+        tag: power
+        label: GERADORES
+        effect: 3
+        effectTarget: 
+        keycard: 
+      - key: D0
+        tag: armory
+        label: ARSENAL
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: D1
+        tag: cmd
+        label: GABINETE DO COMANDO
+        effect: 0
+        effectTarget: 
+        keycard: F
+      - key: D2
+        tag: surv
+        label: "CENTRO DE VIGIL\xC2NCIA"
+        effect: 0
+        effectTarget: 
+        keycard: F
+      - key: I0
+        tag: 
+        label: "PLANOS DE OPERA\xC7\xC3O"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: HELIPORTO
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 1
+        keycard: 
+        targetTag: commander
+        label: COMANDANTE
+      - guardIndex: 6
+        keycard: F
+        targetTag: 
+        label: "OFICIAL DE SERVI\xC7O"

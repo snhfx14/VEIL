@@ -52,12 +52,21 @@ namespace AulaFSM.Player
         public override string Name => "Atacar";
         public override Color DebugColor => new Color(1f, 0.85f, 0.3f);
         public bool IsFinished => _timer >= Owner.attackDuration;
+        /// <summary>O golpe é pelas costas do guarda (escolhe a animação de eliminação traseira).</summary>
+        public bool FromBehind { get; private set; }
 
         public override void Enter()
         {
             _timer = 0f;
             _hasHit = false;
             _target = Owner.AttackTarget;
+            FromBehind = false;
+            if (_target != null)
+            {
+                Vector3 toPlayer = Owner.transform.position - _target.transform.position;
+                toPlayer.y = 0f;
+                FromBehind = Vector3.Angle(_target.transform.forward, toPlayer) >= _target.backstabAngle;
+            }
             FaceTarget(1f);
             Sfx.Play(Sfx.Slash, 0.7f, 1.1f);
         }
@@ -78,19 +87,8 @@ namespace AulaFSM.Player
             }
             else Owner.Move(Vector3.zero, dt);
 
-            // 2) ANIMAÇÃO DA FACA: puxa atrás → corte rápido → volta ao sítio
-            float angle;
-            if (t < WindupEnd) angle = Mathf.Lerp(0f, 75f, EaseOut(t / WindupEnd));
-            else if (t < SwingEnd) angle = Mathf.Lerp(75f, -125f, EaseOut((t - WindupEnd) / (SwingEnd - WindupEnd)));
-            else angle = Mathf.Lerp(-125f, 0f, EaseInOut((t - SwingEnd) / (1f - SwingEnd)));
-            if (Owner.swordPivot != null) Owner.swordPivot.localRotation = Quaternion.Euler(0f, angle, 0f);
-
-            // O corpo inclina-se para a frente durante o golpe
-            if (Owner.model != null)
-            {
-                float lean = t < SwingEnd ? Mathf.Sin(t / SwingEnd * Mathf.PI) * 18f : 0f;
-                Owner.model.localRotation = Quaternion.Euler(lean, 0f, 0f);
-            }
+            // 2) ANIMAÇÃO DA FACA (personagem procedimental; com modelo 3D é o Animator que anima)
+            if (!Owner.Animated) AnimateProcedural(t);
 
             // 3) IMPACTO
             if (!_hasHit && t >= HitMoment)
@@ -100,13 +98,28 @@ namespace AulaFSM.Player
             }
         }
 
+        /// <summary>Faca: puxa atrás → corte rápido → volta; o corpo inclina-se para a frente.</summary>
+        private void AnimateProcedural(float t)
+        {
+            float angle;
+            if (t < WindupEnd) angle = Mathf.Lerp(0f, 75f, EaseOut(t / WindupEnd));
+            else if (t < SwingEnd) angle = Mathf.Lerp(75f, -125f, EaseOut((t - WindupEnd) / (SwingEnd - WindupEnd)));
+            else angle = Mathf.Lerp(-125f, 0f, EaseInOut((t - SwingEnd) / (1f - SwingEnd)));
+            if (Owner.swordPivot != null) Owner.swordPivot.localRotation = Quaternion.Euler(0f, angle, 0f);
+            if (Owner.model != null)
+            {
+                float lean = t < SwingEnd ? Mathf.Sin(t / SwingEnd * Mathf.PI) * 18f : 0f;
+                Owner.model.localRotation = Quaternion.Euler(lean, 0f, 0f);
+            }
+        }
+
         private void Kill()
         {
             Vector3 dir = _target.transform.position - Owner.transform.position;
             dir.y = 0f;
             dir = dir.sqrMagnitude > 0.01f ? dir.normalized : Owner.transform.forward;
 
-            // REVALIDAÇÃO no momento do golpe: distância, ângulo, linha de visão e alerta
+            // REVALIDAÇÃO no momento do golpe: distância, linha livre e alerta (o ângulo só decide se é instantâneo)
             if (!_target.CanBeAssassinatedBy(Owner.transform.position, Owner.killRange, Owner.hitValidationTolerance, out bool fromBehind))
             {
                 _target.OnAssassinationFailed(Owner.transform.position);
@@ -167,6 +180,46 @@ namespace AulaFSM.Player
     }
 
     // =====================================================================
+    //  INTERAGIR — hackear, desligar uma câmara, sabotar, recolher informação, abrir uma porta.
+    //  O jogador fica parado e VULNERÁVEL (não ataca automaticamente). Levar um tiro (Ferido) ou
+    //  clicar noutro sítio (Andar) interrompe; o objeto guarda o progresso já feito.
+    // =====================================================================
+    public class PlayerInteractState : State<PlayerController>
+    {
+        private Mission.Interactable _target;
+
+        public PlayerInteractState(PlayerController owner) : base(owner) { }
+        public override string Name => _target != null ? $"Interagir ({_target.Verb.ToLowerInvariant()})" : "Interagir";
+        public override Color DebugColor => new Color(0.45f, 0.85f, 1f);
+        public bool IsFinished { get; private set; }
+        public Mission.Interactable Target => _target;
+
+        public override void Enter()
+        {
+            IsFinished = false;
+            _target = Owner.InteractTarget;
+            Owner.ClearPath();
+            if (_target == null) { IsFinished = true; return; }
+            _target.Begin(Owner);
+        }
+
+        public override void Tick(float dt)
+        {
+            Owner.Move(Vector3.zero, dt);
+            if (_target == null || !_target.isActiveAndEnabled) { IsFinished = true; return; }
+            Owner.FaceDirection(_target.transform.position - Owner.transform.position, dt);
+            if (_target.Tick(Owner, dt)) IsFinished = true;
+        }
+
+        public override void Exit()
+        {
+            if (_target != null && _target.InProgress) _target.Cancel();
+            Owner.ClearInteraction(_target);
+            _target = null;
+        }
+    }
+
+    // =====================================================================
     //  FERIDO — levou um tiro: empurrão (knockback) e fica invulnerável por um tempo.
     // =====================================================================
     public class PlayerHurtState : State<PlayerController>
@@ -220,7 +273,7 @@ namespace AulaFSM.Player
             _timer = 0f;
             Owner.ClearPath();
             Owner.SetBodyColor(DebugColor);
-            if (Owner.swordPivot != null) Owner.swordPivot.gameObject.SetActive(false);
+            if (Owner.swordPivot != null && !Owner.Animated) Owner.swordPivot.gameObject.SetActive(false);
             if (Owner.model != null)
             {
                 _startRotation = Owner.model.localRotation;
@@ -234,7 +287,7 @@ namespace AulaFSM.Player
         {
             _timer += dt;
             Owner.Move(Vector3.zero, dt);
-            if (Owner.model == null) return;
+            if (Owner.model == null || Owner.Animated) return; // com modelo 3D a queda é a animação de morte
 
             float t = Mathf.SmoothStep(0f, 1f, _timer / 0.6f);
             Owner.model.localRotation = Quaternion.Slerp(_startRotation, Quaternion.Euler(-90f, 0f, 0f) * _startRotation, t);

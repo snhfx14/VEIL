@@ -93,7 +93,7 @@ namespace AulaFSM.Enemy
         public float corpseAlertRadius = 16f;
         [Range(0.3f, 1f)] public float corpseSightMultiplier = 0.85f;
 
-        [Header("Eliminações (de frente ou por trás)")]
+        [Header("Eliminações (pela frente, pelo lado ou por trás)")]
         [Tooltip("A partir deste ângulo o ataque é pelas COSTAS → eliminação instantânea mesmo para guardas resistentes.")]
         public float backstabAngle = 115f;
         [Tooltip("Em Alerta/Combate o alcance para eliminar é multiplicado por este valor (tem de chegar mais perto).")]
@@ -140,8 +140,24 @@ namespace AulaFSM.Enemy
         public float DistanceToTarget => target != null ? Vector3.Distance(transform.position, target.transform.position) : float.MaxValue;
 
         // Valores efetivos (base × tipo × alerta da zona)
-        public float Reaction => profile.reactionMultiplier * _personalReaction;
-        public float EffectiveViewDistance => viewDistance * (1f + 0.08f * GuardSquad.ZoneAlert) * (IsWary ? 1.1f : 1f);
+        public float Reaction => profile.reactionMultiplier * _personalReaction * reactionScale;
+
+        [Header("Dificuldade da operação")]
+        [Tooltip("Multiplicador de reação definido pelo nível (introdução < 1, especialista > 1).")]
+        public float reactionScale = 1f;
+        [Tooltip("Repara em cadáveres e dá o alerta (desligado nos níveis de introdução).")]
+        public bool investigatesCorpses = true;
+        public float EffectiveViewDistance => viewDistance * (1f + 0.08f * GuardSquad.ZoneAlert) * (IsWary ? 1.1f : 1f) * GuardSquad.VisionMultiplier;
+
+        // Papéis definidos pela missão do nível
+        /// <summary>Cartão de acesso que este guarda transporta (cai quando é eliminado).</summary>
+        public string KeycardId { get; set; } = "";
+        /// <summary>Tag de alvo de alto valor (objetivo "eliminar alvo específico").</summary>
+        public string TargetTag { get; set; } = "";
+        /// <summary>Nome mostrado no marcador do HUD (ex.: "COMANDANTE").</summary>
+        public string RoleLabel { get; set; } = "";
+        /// <summary>Assinalado no HUD (ex.: portador do cartão localizado por um terminal).</summary>
+        public bool IsMarked { get; set; }
         public float EffectiveAttackRange => attackRange + profile.attackRangeBonus;
         public bool TargetInAttackRange => DistanceToTarget <= EffectiveAttackRange;
         public float Speed(float baseSpeed) => baseSpeed * profile.speedMultiplier * (1f + 0.06f * GuardSquad.ZoneAlert);
@@ -161,7 +177,14 @@ namespace AulaFSM.Enemy
         private float _personalReaction = 1f;
         private Vector3 _lastAlertPosition, _lastTargetPos, _targetVelocity;
         private readonly HashSet<EnemyAI> _knownCorpses = new HashSet<EnemyAI>();
-        private readonly RaycastHit[] _rayHits = new RaycastHit[8];
+        // RaycastNonAlloc não ordena os hits e descarta os que não cabem: o buffer tem de ser folgado
+        private readonly RaycastHit[] _rayHits = new RaycastHit[32];
+
+        // Colisores de todos os guardas vivos → ignorá-los nos raycasts sem GetComponentInParent por hit
+        private static readonly Dictionary<Collider, EnemyAI> GuardColliders = new Dictionary<Collider, EnemyAI>();
+        private Collider[] _ownColliders;
+
+        public static bool IsGuardCollider(Collider c) => GuardColliders.ContainsKey(c);
 
         private void Awake()
         {
@@ -178,8 +201,19 @@ namespace AulaFSM.Enemy
             pingPongPatrol = pingPongPatrol || Random.value < 0.4f;
         }
 
-        private void OnEnable() => All.Add(this);
-        private void OnDisable() => All.Remove(this);
+        private void OnEnable()
+        {
+            All.Add(this);
+            _ownColliders = GetComponentsInChildren<Collider>(true);
+            foreach (var c in _ownColliders) GuardColliders[c] = this;
+        }
+
+        private void OnDisable()
+        {
+            All.Remove(this);
+            if (_ownColliders == null) return;
+            foreach (var c in _ownColliders) GuardColliders.Remove(c);
+        }
 
         private void Start()
         {
@@ -298,7 +332,7 @@ namespace AulaFSM.Enemy
             if (TargetAlive && target.IsMakingNoise && DistanceToTarget <= hearingRadius)
                 Hear(target.transform.position);
 
-            if (CurrentAlert < AlertLevel.Combate && CorpseTarget == null) LookForCorpses();
+            if (investigatesCorpses && CurrentAlert < AlertLevel.Combate && CorpseTarget == null) LookForCorpses();
         }
 
         private bool CheckVision()
@@ -331,7 +365,7 @@ namespace AulaFSM.Enemy
             for (int i = 0; i < count; i++)
             {
                 var h = _rayHits[i];
-                if (h.collider.GetComponentInParent<EnemyAI>() != null) continue;
+                if (IsGuardCollider(h.collider)) continue;
                 if (h.distance < closest) { closest = h.distance; closestHit = h.collider.transform; }
             }
             return closestHit != null && closestHit.GetComponentInParent<PlayerController>() == target;
@@ -345,8 +379,8 @@ namespace AulaFSM.Enemy
             for (int i = 0; i < count; i++)
             {
                 var col = _rayHits[i].collider;
-                if (col.GetComponentInParent<EnemyAI>() != null) continue;
-                if (ignorePlayer && col.GetComponentInParent<PlayerController>() != null) continue;
+                if (IsGuardCollider(col)) continue;
+                if (ignorePlayer && target != null && col.transform.IsChildOf(target.transform)) continue;
                 if (_rayHits[i].distance < best) best = _rayHits[i].distance;
             }
             return best;
@@ -440,10 +474,11 @@ namespace AulaFSM.Enemy
         // ------------------------------------------------------------------ Eliminação stealth
 
         /// <summary>
-        /// Pode ser eliminado por alguém nesta posição? (de FRENTE ou por TRÁS — a direção do guarda não é requisito)
+        /// Pode ser eliminado por alguém nesta posição?
+        /// A direção para onde o guarda está virado NÃO é requisito (pode ser pela frente):
         ///  - tem de estar dentro do alcance (menor se o guarda estiver em Alerta/Combate);
-        ///  - sem paredes/caixas entre os dois.
-        /// fromBehind = true → eliminação instantânea; de frente/lado → dano da faca.
+        ///  - sem paredes nem caixas entre os dois — incluindo as caixas baixas (linha testada a duas alturas).
+        /// fromBehind = true → eliminação instantânea; pela frente/lado → dano da faca (o pesado aguenta).
         /// </summary>
         public bool CanBeAssassinatedBy(Vector3 attackerPos, float range, float tolerance, out bool fromBehind)
         {
@@ -457,7 +492,11 @@ namespace AulaFSM.Enemy
             bool alerted = CurrentAlert >= AlertLevel.Alerta;
             float maxRange = (alerted ? range * alertKillRangeMultiplier : range) + tolerance;
             if (dist > maxRange) return false;
+
+            // Linha livre à altura do peito E rente ao chão: as caixas baixas (0,75 m) ficam abaixo da
+            // linha do peito, mas também têm de impedir o golpe.
             if (!ClearLine(attackerPos + Vector3.up, transform.position + Vector3.up)) return false;
+            if (!ClearLine(attackerPos + Vector3.up * 0.35f, transform.position + Vector3.up * 0.35f)) return false;
 
             float angle = Vector3.Angle(transform.forward, toAttacker); // 0 = mesmo à frente, 180 = mesmo atrás
             fromBehind = angle >= backstabAngle;
@@ -470,7 +509,7 @@ namespace AulaFSM.Enemy
             Awareness = 1f;
             LastKnownTargetPosition = attackerPos;
             LastTimeSeenTarget = Time.time;
-            _attackedPending = true;
+            FlagAttacked();
         }
 
         // ------------------------------------------------------------------ Combate
@@ -489,7 +528,16 @@ namespace AulaFSM.Enemy
             Awareness = 1f;
             LastKnownTargetPosition = source;
             LastTimeSeenTarget = Time.time;
-            _attackedPending = true;
+            FlagAttacked();
+        }
+
+        /// <summary>
+        /// Pede a transição "foi atacado". Se já estiver em Combate não é preciso: a transição global
+        /// não dispara para o estado atual, e o pedido ficaria pendurado e interromperia o próximo tiro.
+        /// </summary>
+        private void FlagAttacked()
+        {
+            if (CurrentAlert != AlertLevel.Combate) _attackedPending = true;
         }
 
         public Vector3 MuzzlePosition => transform.position + Vector3.up * 1.17f + transform.forward * 1.1f + transform.right * 0.15f;
@@ -504,6 +552,7 @@ namespace AulaFSM.Enemy
                 aim += _targetVelocity * (Vector3.Distance(muzzle, aim) / bulletSpeed) * profile.aimLead;
             Vector3 dir = aim - muzzle;
             dir.y = 0f; // tiro horizontal
+            if (dir.sqrMagnitude < 0.0001f) dir = transform.forward; // jogador colado ao cano
             Bullet.Spawn(muzzle, dir.normalized, bulletSpeed, attackDamage);
             Gfx.Burst(muzzle, new Color(1f, 0.85f, 0.3f), 5, 3f, 0.1f); // clarão do disparo
             Sfx.Play(Sfx.Gun, 0.55f);

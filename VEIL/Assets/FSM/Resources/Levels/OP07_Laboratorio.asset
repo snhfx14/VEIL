@@ -1,0 +1,177 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP07_Laboratorio
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 7
+  version: 4
+  data:
+    Name: "Laborat\xF3rio"
+    Location: "Laborat\xF3rio Biogenix \xB7 n\xEDvel -1"
+    Hint: 'Destruir o servidor faz barulho: escolhe bem o momento.'
+    DefaultZone: h
+    DefaultZoneName: "CORREDOR DE SERVI\xC7O"
+    Map:
+    - Z...W..WL....LW.WR.R.R.R.R
+    - ....W..W..I...W.W.G.......
+    - ....W..WL..E.LW..R.R.X.R.R
+    - WW.WW..W......W.W..H......
+    - .......WWWDWWWW.WWWWWW.WWW
+    - ...........E..............
+    - Y......Y......Y......Y....
+    - WWW.WWWWW.....WWWWW.WWWWWW
+    - A.A.A.WL.L.L.L.L.LWM.M.M..
+    - .K....W.....C...........F.
+    - .......L.L.L.L.L.LW..T....
+    - E.....W....E......WM.M.M..
+    - WWWWWWWWWW.....WWWWWWW.WWW
+    - .....C..............C.....
+    - ..oo...##....##...oo..G...
+    - ..........S...............
+    - .G....##.......##.........
+    - P.........................
+    Rooms:
+    - "x 0,0 3,2 SA\xCDDA DE EMERG\xCANCIA"
+    - "l 8,0 13,3 LABORAT\xD3RIO DE CONTEN\xC7\xC3O"
+    - s 17,0 25,3 SALA DE SERVIDORES
+    - "o 0,8 5,11 BALNE\xC1RIOS"
+    - "l 7,8 17,11 LABORAT\xD3RIO PRINCIPAL"
+    - "c 19,8 25,11 CENTRO DE SEGURAN\xC7A"
+    - "w 0,13 25,17 DESCONTAMINA\xC7\xC3O"
+    Routes:
+    - 11,2 9,1 12,3
+    - 19,3 24,3 24,1 18,1
+    - 0,5 25,5
+    - 24,9 20,9 20,11 24,11
+    - 0,11 0,9 5,9 5,11
+    - 11,11 8,9 16,9 16,11
+    - 10,15 22,15
+    GuardViewDistance: 10
+    GuardChaseSpeed: 4.9
+    GuardConfirmTime: 0.18
+    GuardReaction: 1.05
+    CorpseInvestigation: 1
+    RadioRange: 1.25
+    CameraRange: 9.5
+    CameraDetectTime: 0.9
+    Mission:
+      codename: "PROJETO H\xC9LIX"
+      briefing: "A Biogenix desenvolve um agente biol\xF3gico. Recolhe a amostra
+        HX-7 no laborat\xF3rio de conten\xE7\xE3o e destr\xF3i o servidor com a investiga\xE7\xE3o
+        antes de sa\xEDres."
+      objectives:
+      - id: card
+        title: "Obter o cart\xE3o de acesso (balne\xE1rios)"
+        type: 6
+        optional: 0
+        tag: L
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: door
+        title: "Entrar no laborat\xF3rio de conten\xE7\xE3o"
+        type: 7
+        optional: 0
+        tag: contain
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: intel
+        title: Recolher a amostra HX-7
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: server
+        title: "Destruir o servidor de investiga\xE7\xE3o"
+        type: 8
+        optional: 0
+        tag: server
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: exit
+        title: "Escapar pela sa\xEDda de emerg\xEAncia"
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: cams
+        title: "Desligar as c\xE2maras na consola de seguran\xE7a"
+        type: 4
+        optional: 1
+        tag: sec
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: chief
+        title: "Neutralizar o chefe de seguran\xE7a"
+        type: 1
+        optional: 1
+        tag: chief
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: K0
+        tag: 
+        label: "CART\xC3O DO LABORAT\xD3RIO"
+        effect: 0
+        effectTarget: 
+        keycard: L
+      - key: D0
+        tag: contain
+        label: "CONTEN\xC7\xC3O"
+        effect: 0
+        effectTarget: 
+        keycard: L
+      - key: I0
+        tag: 
+        label: AMOSTRA HX-7
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: X0
+        tag: server
+        label: "SERVIDOR DE INVESTIGA\xC7\xC3O"
+        effect: 7
+        effectTarget: 
+        keycard: 
+      - key: T0
+        tag: sec
+        label: "CONSOLA DE SEGURAN\xC7A"
+        effect: 2
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: "SA\xCDDA DE EMERG\xCANCIA"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 6
+        keycard: 
+        targetTag: chief
+        label: "CHEFE DE SEGURAN\xC7A"

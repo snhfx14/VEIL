@@ -136,3 +136,14 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Projeto Unity na subpasta VEIL/ (as regras acima com "/" só se aplicam à raiz do repositório)
+VEIL/[Ll]ibrary/
+VEIL/[Tt]emp/
+VEIL/[Oo]bj/
+VEIL/[Bb]uild/
+VEIL/[Bb]uilds/
+VEIL/[Ll]ogs/
+VEIL/[Uu]ser[Ss]ettings/
+VEIL/[Mm]emory[Cc]aptures/
+VEIL/[Rr]ecordings/

@@ -68,12 +68,30 @@ namespace AulaFSM.Player
         /// <summary>Os guardas "ouvem" o jogador quando ele ataca.</summary>
         public bool IsMakingNoise => StateMachine.CurrentState == _attack;
 
+        /// <summary>Objeto em que o jogador clicou (terminal, câmara, porta…): vai até ele e interage.</summary>
+        public Mission.Interactable InteractTarget { get; private set; }
+        public bool IsInteracting => StateMachine.CurrentState == _interact;
+        public PlayerInteractState InteractState => _interact;
+
+        /// <summary>Resultado do último destino pedido (para o indicador de movimento no chão).</summary>
+        public enum PathResult { Valid, Partial, Unreachable }
+        public struct PathFeedback
+        {
+            public Vector3 Requested;   // onde o jogador clicou
+            public Vector3 Reachable;   // onde o caminho realmente acaba
+            public PathResult Result;
+            public float Time;
+            public bool FromClick;      // clique (true) ou arrastar (false)
+        }
+        public PathFeedback LastPath { get; private set; }
+
         // Estados
         private PlayerIdleState _idle;
         private PlayerMoveState _move;
         private PlayerAttackState _attack;
         private PlayerHurtState _hurt;
         private PlayerDeadState _dead;
+        private PlayerInteractState _interact;
 
         // Caminho (NavMesh)
         private NavMeshPath _path;
@@ -83,21 +101,29 @@ namespace AulaFSM.Player
         private float _repathTimer;
         private Vector3 _requestedDestination;
 
-        // Deteção de bloqueio
-        private const float CornerReachDistance = 0.3f;
-        private const float StuckCheckInterval = 0.35f;
+        // Seguir o caminho / deteção de bloqueio
+        private const float CornerReachDistance = 0.12f;  // só "chega" a um canto quando está mesmo nele…
+        private const float StuckCheckInterval = 0.35f;   // …porque os atalhos seguros são feitos por linha de visão no NavMesh
+        private float _repairCooldown;
         private float _progressTimer;
         private Vector3 _lastProgressPos;
         private int _stuckRetries;
 
+        private bool _dragAllowed;   // arrastar só depois de um clique no chão (não num objeto nem no painel de hacking)
         private bool _hurtPending;
         private float _verticalVelocity;
         private Color _baseColor;
         private Renderer[] _modelRenderers;
         private bool _visible = true;
 
+        private PlayerAnimator _animator;
+
+        /// <summary>O corpo é animado por um Animator (modelo 3D): os estados não o animam à mão.</summary>
+        public bool Animated => _animator != null && _animator.Active;
+
         private void Awake()
         {
+            _animator = GetComponent<PlayerAnimator>();
             Controller = GetComponent<CharacterController>();
             Health = GetComponent<Health>();
             Health.Damaged += OnDamaged;
@@ -117,6 +143,7 @@ namespace AulaFSM.Player
             _attack = new PlayerAttackState(this);
             _hurt = new PlayerHurtState(this);
             _dead = new PlayerDeadState(this);
+            _interact = new PlayerInteractState(this);
 
             StateMachine = new StateMachine("Player");
 
@@ -126,11 +153,17 @@ namespace AulaFSM.Player
 
             // Parado
             StateMachine.AddTransition(_idle, _attack, () => HasTargetInRange, "guarda vulnerável ao alcance");
+            StateMachine.AddTransition(_idle, _interact, () => CanInteractNow, "chegou ao objeto");
             StateMachine.AddTransition(_idle, _move, () => HasMoveInput, "clicou no chão");
 
             // Andar
             StateMachine.AddTransition(_move, _attack, () => HasTargetInRange, "guarda vulnerável ao alcance");
+            StateMachine.AddTransition(_move, _interact, () => CanInteractNow, "chegou ao objeto");
             StateMachine.AddTransition(_move, _idle, () => !HasMoveInput, "chegou ao destino");
+
+            // Interagir (o jogador fica vulnerável: não ataca automaticamente)
+            StateMachine.AddTransition(_interact, _move, () => HasMoveInput, "abandonou a interação");
+            StateMachine.AddTransition(_interact, _idle, () => _interact.IsFinished, "interação terminou");
 
             // Atacar
             StateMachine.AddTransition(_attack, _idle, () => _attack.IsFinished, "golpe terminou");
@@ -143,12 +176,59 @@ namespace AulaFSM.Player
 
         private void Update()
         {
+            // Em pausa fica tudo congelado: o caminho e o alvo perseguido mantêm-se para quando retomar
+            if (GameManager.Instance != null && GameManager.Instance.IsPaused) return;
+
             bool canAct = GameManager.Instance == null || GameManager.Instance.IsPlaying;
             ReadInput(canAct);
             FollowPath();
             FindAttackTarget(canAct);
+            CheckInteractTarget();
             StateMachine.Tick(Time.deltaTime);
             UpdateBlink();
+        }
+
+        // ------------------------------------------------------------------ Interação com objetos
+
+        private bool InInteractRange => InteractTarget != null && InteractTarget.FlatDistance(transform.position) <= InteractTarget.interactRadius;
+
+        /// <summary>Chegou ao objeto clicado e ele aceita a interação agora.</summary>
+        private bool CanInteractNow => InInteractRange && InteractTarget.NeedsInteraction && InteractTarget.CanStart(this, out _);
+
+        /// <summary>Esquece o objeto se deixou de fazer sentido (concluído, recusado ao chegar, apanha-se ao passar).</summary>
+        private void CheckInteractTarget()
+        {
+            if (InteractTarget == null || IsInteracting) return;
+            if (InteractTarget == null || !InteractTarget.isActiveAndEnabled || InteractTarget.Completed) { InteractTarget = null; return; }
+            if (!InInteractRange) return;
+            if (!InteractTarget.NeedsInteraction) { InteractTarget = null; return; }   // cartões e saída: basta lá chegar
+            if (!InteractTarget.CanStart(this, out _)) { InteractTarget = null; ClearPath(); }   // ex.: porta sem cartão
+        }
+
+        /// <summary>Ir até um objeto e interagir com ele (o mesmo que clicar nele).</summary>
+        public void ApproachInteractable(Mission.Interactable interactable)
+        {
+            ChaseTarget = null;
+            InteractTarget = interactable;
+            _dragAllowed = false;
+            // o objeto é um obstáculo: o caminho acaba ao lado dele (é o esperado, não "interrompido")
+            bool reached = SetDestination(interactable.transform.position, true);
+            var lp = LastPath;
+            if (reached && interactable.FlatDistance(lp.Reachable) <= interactable.interactRadius + 0.3f) lp.Result = PathResult.Valid;
+            lp.Requested = lp.Reachable;
+            LastPath = lp;
+        }
+
+        /// <summary>Chamado pelo estado Interagir ao sair.</summary>
+        public void ClearInteraction(Mission.Interactable target)
+        {
+            if (InteractTarget == target) InteractTarget = null;
+        }
+
+        /// <summary>Recalcula o percurso atual (ex.: uma porta abriu-se a meio do caminho).</summary>
+        public void RefreshPath()
+        {
+            if (_hasPath) SetDestination(_requestedDestination);
         }
 
         // ------------------------------------------------------------------ Input (rato)
@@ -161,6 +241,8 @@ namespace AulaFSM.Player
             {
                 ClearPath();
                 ChaseTarget = null;
+                InteractTarget = null;
+                _dragAllowed = false;
                 return;
             }
 
@@ -174,34 +256,45 @@ namespace AulaFSM.Player
             if (mouse == null) return;
 
             _repathTimer -= Time.deltaTime;
+            Vector2 mousePos = mouse.position.ReadValue();
             bool clicked = mouse.leftButton.wasPressedThisFrame;
+            if (!mouse.leftButton.isPressed) _dragAllowed = false;
 
-            if (clicked && TryGetMouseGroundPoint(mouse.position.ReadValue(), out var clickPoint))
+            // Durante o hacking, os cliques no painel do minijogo pertencem ao minijogo
+            if (clicked && IsInteracting && Mission.MissionHUD.HackPanelContains(new Vector2(mousePos.x, Screen.height - mousePos.y)))
+                clicked = false;
+
+            if (clicked && TryGetMouseGroundPoint(mousePos, out var clickPoint))
             {
-                // Clicou num guarda? → perseguir até o eliminar
-                var enemy = FindEnemyUnderCursor(mouse.position.ReadValue(), clickPoint);
+                _dragAllowed = false;
+                // Clicou num guarda? → perseguir até o eliminar.  Num objeto? → ir até ele e interagir.
+                var enemy = FindEnemyUnderCursor(mousePos, clickPoint, out var interactable);
                 if (enemy != null)
                 {
                     ChaseTarget = enemy;
+                    InteractTarget = null;
                     _repathTimer = 0f;
-                    ClickMarker.Spawn(enemy.transform.position, new Color(1f, 0.25f, 0.2f, 0.9f));
                     Sfx.Play(Sfx.Click, 0.5f, 1.3f);
+                }
+                else if (interactable != null)
+                {
+                    ApproachInteractable(interactable);
+                    Sfx.Play(Sfx.Click, 0.4f, 1.15f);
                 }
                 else
                 {
                     ChaseTarget = null;
-                    if (SetDestination(clickPoint))
-                    {
-                        ClickMarker.Spawn(_corners[_corners.Length - 1], new Color(1f, 1f, 1f, 0.85f));
-                        Sfx.Play(Sfx.Click, 0.35f);
-                    }
+                    InteractTarget = null;
+                    _dragAllowed = true;
+                    if (SetDestination(clickPoint, true)) Sfx.Play(Sfx.Click, 0.35f);
+                    else Sfx.Play(Sfx.UiBack, 0.35f, 0.8f, 0f);
                 }
             }
-            else if (ChaseTarget == null && mouse.leftButton.isPressed && _repathTimer <= 0f)
+            else if (_dragAllowed && ChaseTarget == null && mouse.leftButton.isPressed && _repathTimer <= 0f)
             {
                 // Manter carregado e arrastar: o destino segue o rato
                 _repathTimer = repathInterval;
-                if (TryGetMouseGroundPoint(mouse.position.ReadValue(), out var dragPoint)) SetDestination(dragPoint);
+                if (TryGetMouseGroundPoint(mousePos, out var dragPoint)) SetDestination(dragPoint);
             }
 
             // A perseguir: recalcula o caminho porque o guarda está a mexer-se.
@@ -214,14 +307,20 @@ namespace AulaFSM.Player
             }
         }
 
-        /// <summary>Guarda debaixo do cursor (raycast ao colisor ou perto do ponto clicado no chão).</summary>
-        private static EnemyAI FindEnemyUnderCursor(Vector2 screenPos, Vector3 groundPoint)
+        /// <summary>
+        /// Guarda ou objeto interativo debaixo do cursor (raycast ao colisor, ou perto do ponto clicado no chão).
+        /// Devolve o guarda; o objeto vem em "interactable" (só quando não há guarda).
+        /// </summary>
+        private static EnemyAI FindEnemyUnderCursor(Vector2 screenPos, Vector3 groundPoint, out Mission.Interactable interactable)
         {
+            interactable = null;
             var cam = Camera.main;
             if (cam != null && Physics.Raycast(cam.ScreenPointToRay(screenPos), out var hit, 200f, ~0, QueryTriggerInteraction.Ignore))
             {
                 var e = hit.collider.GetComponentInParent<EnemyAI>();
                 if (e != null && !e.Health.IsDead) return e;
+                var it = hit.collider.GetComponentInParent<Mission.Interactable>();
+                if (it != null && it.Clickable) { interactable = it; return null; }
             }
 
             EnemyAI best = null;
@@ -233,6 +332,7 @@ namespace AulaFSM.Player
                 d.y = 0f;
                 if (d.magnitude < bestDist) { bestDist = d.magnitude; best = e; }
             }
+            if (best == null) interactable = Mission.Interactable.Nearest(groundPoint, 1.3f);
             return best;
         }
 
@@ -253,12 +353,25 @@ namespace AulaFSM.Player
         /// O NavMesh só cobre o chão livre (as caixas são obstáculos), por isso o destino é sempre
         /// projetado para o ponto alcançável mais próximo e o caminho contorna as caixas.
         /// </summary>
-        public bool SetDestination(Vector3 point)
+        public bool SetDestination(Vector3 point, bool fromClick = false)
         {
-            if (!NavMesh.SamplePosition(point, out var targetHit, 3f, NavMesh.AllAreas)) return false;
-            if (!NavMesh.SamplePosition(transform.position, out var selfHit, 2f, NavMesh.AllAreas)) return false;
-            if (!NavMesh.CalculatePath(selfHit.position, targetHit.position, NavMesh.AllAreas, _path)) return false;
-            if (_path.status == NavMeshPathStatus.PathInvalid || _path.corners.Length < 2) return false;
+            var feedback = new PathFeedback { Requested = point, Reachable = point, Result = PathResult.Unreachable, Time = Time.unscaledTime, FromClick = fromClick };
+            bool ok = NavMesh.SamplePosition(point, out var targetHit, 3f, NavMesh.AllAreas)
+                      && NavMesh.SamplePosition(transform.position, out var selfHit, 2f, NavMesh.AllAreas)
+                      && NavMesh.CalculatePath(selfHit.position, targetHit.position, NavMesh.AllAreas, _path)
+                      && _path.status != NavMeshPathStatus.PathInvalid && _path.corners.Length >= 2;
+            if (!ok)
+            {
+                LastPath = feedback; // destino fora do mapa / sem caminho possível
+                return false;
+            }
+
+            // Válido, ou "interrompido": clicou dentro de um obstáculo ou o caminho não chega lá (porta fechada…)
+            Vector3 end = _path.corners[_path.corners.Length - 1];
+            bool partial = _path.status == NavMeshPathStatus.PathPartial || Flat(end - point).magnitude > 0.9f;
+            feedback.Reachable = end;
+            feedback.Result = partial ? PathResult.Partial : PathResult.Valid;
+            LastPath = feedback;
 
             _corners = _path.corners;   // caminho parcial → termina no ponto alcançável mais próximo
             _cornerIndex = 1;
@@ -276,35 +389,52 @@ namespace AulaFSM.Player
             _stuckRetries = 0;
         }
 
+        /// <summary>
+        /// Segue o caminho do NavMesh sem cortar cantos por dentro das caixas:
+        ///  - avança para o canto seguinte assim que ele está em LINHA DE VISÃO NO NAVMESH
+        ///    (o NavMesh já está "encolhido" pelo raio do jogador → a reta nunca roça um obstáculo);
+        ///  - se o canto atual deixar de estar visível (empurrado por um tiro, investida do ataque…),
+        ///    recalcula o caminho a partir da posição atual em vez de insistir contra a caixa.
+        /// </summary>
         private void FollowPath()
         {
             if (!_hasPath) { MoveInput = Vector3.zero; return; }
 
             Vector3 pos = transform.position;
-            Vector3 delta = Flat(_corners[_cornerIndex] - pos);
+            _repairCooldown -= Time.deltaTime;
 
-            // Avança para o próximo canto quando chega perto OU quando já o ultrapassou
-            // (evita pequenos movimentos de vaivém à volta do canto)
-            while (delta.magnitude < CornerReachDistance || PassedCorner(pos))
+            // Chegou ao canto atual
+            while (Flat(_corners[_cornerIndex] - pos).magnitude < CornerReachDistance)
             {
                 _cornerIndex++;
                 if (_cornerIndex >= _corners.Length) { ClearPath(); return; }
-                delta = Flat(_corners[_cornerIndex] - pos);
             }
-            MoveInput = delta.sqrMagnitude > 0.0001f ? delta.normalized : Vector3.zero;
 
+            if (NavPosition(pos, out var from))
+            {
+                // Atalho seguro: o canto mais distante que já se vê em linha reta pelo NavMesh
+                for (int i = _corners.Length - 1; i > _cornerIndex; i--)
+                    if (!NavMesh.Raycast(from, _corners[i], out _, NavMesh.AllAreas)) { _cornerIndex = i; break; }
+
+                // O canto atual ficou tapado (fomos desviados do caminho): novo caminho a partir daqui
+                if (_repairCooldown <= 0f && NavMesh.Raycast(from, _corners[_cornerIndex], out _, NavMesh.AllAreas))
+                {
+                    _repairCooldown = 0.2f;
+                    if (!SetDestination(_requestedDestination)) { ClearPath(); return; }
+                }
+            }
+
+            Vector3 delta = Flat(_corners[_cornerIndex] - pos);
+            MoveInput = delta.sqrMagnitude > 0.0001f ? delta.normalized : Vector3.zero;
             CheckStuck(pos);
         }
 
-        private bool PassedCorner(Vector3 pos)
+        /// <summary>Ponto do NavMesh mais próximo do jogador (a cápsula pode estar uns cm fora da margem).</summary>
+        private static bool NavPosition(Vector3 pos, out Vector3 navPos)
         {
-            if (_cornerIndex >= _corners.Length - 1 || _cornerIndex < 1) return false;
-            Vector3 corner = _corners[_cornerIndex];
-            Vector3 incoming = Flat(corner - _corners[_cornerIndex - 1]);
-            // Já ultrapassou o canto na direção em que vinha (e está mesmo ao lado dele)?
-            return incoming.sqrMagnitude > 0.001f &&
-                   Vector3.Dot(Flat(pos - corner), incoming) > 0f &&
-                   Flat(pos - corner).magnitude < 0.6f;
+            if (NavMesh.SamplePosition(pos, out var hit, 1f, NavMesh.AllAreas)) { navPos = hit.position; return true; }
+            navPos = pos;
+            return false;
         }
 
         /// <summary>
@@ -322,15 +452,21 @@ namespace AulaFSM.Player
             _lastProgressPos = pos;
             if (moved >= moveSpeed * StuckCheckInterval * 0.25f) { _stuckRetries = 0; return; }
 
+            // Sem progresso: 1.º recalcula o caminho; 2.º volta ao NavMesh e recalcula; depois desiste (sem insistir)
             _stuckRetries++;
-            if (_stuckRetries > 1 || !SetDestination(_requestedDestination)) ClearPath();
+            int retries = _stuckRetries;
+            if (retries == 2 && NavPosition(pos, out var navPos) && Flat(navPos - pos).sqrMagnitude > 0.0004f)
+            {
+                Controller.Move(Flat(navPos - pos) * 1.05f);
+            }
+            if (retries > 2 || !SetDestination(_requestedDestination)) ClearPath();
         }
 
         private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
         /// <summary>
         /// Procura o guarda mais próximo que possa ser eliminado DAQUI:
-        /// distância, ângulo (não pela frente), linha de visão e nível de alerta do guarda
+        /// distância e linha livre (pela frente ou por trás; menos alcance se o guarda estiver em alerta)
         /// (as regras estão em EnemyAI.CanBeAssassinatedBy).
         /// </summary>
         private void FindAttackTarget(bool canAct)
@@ -383,6 +519,7 @@ namespace AulaFSM.Player
 
         public void SetBodyColor(Color color)
         {
+            if (Animated) return; // modelo realista: o feedback é a animação, não pintar a roupa
             if (bodyRenderer != null) bodyRenderer.material.color = color;
         }
 

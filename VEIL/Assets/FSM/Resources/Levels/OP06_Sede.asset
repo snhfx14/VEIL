@@ -1,0 +1,188 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP06_Sede
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 6
+  version: 4
+  data:
+    Name: Sede
+    Location: "Sede da Halvorsen Corp \xB7 piso executivo"
+    Hint: "O diretor de seguran\xE7a faz a ronda no corredor com o cart\xE3o do gabinete."
+    DefaultZone: h
+    DefaultZoneName: CORREDOR EXECUTIVO
+    Map:
+    - M.M.M.WW..A.A..WWA.A.AW..Z
+    - ......WW.......WW.....W...
+    - ..T...WW...T.E.WW..I..W...
+    - ......WW.......WWA.A.AW...
+    - ...F..WWJ.....JWW.....W...
+    - WWW.WWWWWWWDWWWWWWWDWWWW.W
+    - ..........E..............C
+    - Y.....Y.....Y.....Y.....Y.
+    - WWWW..WWWWWWW.WWWWWW..WWWW
+    - .JJ....Y...CW.J.J.J.J.J.J.
+    - ......E.....W.......H.....
+    - ..G...........J.J.J.J.J.J.
+    - Y...Y...Y...W......G......
+    - WWWWW..WWWWWWWWWWWWW.WWWWW
+    - ..V....V....V....V....V...
+    - ..........C.......F.......
+    - ..V....V....V....V....V..G
+    - P.........................
+    Rooms:
+    - "c 0,0 5,4 CENTRO DE SEGURAN\xC7A"
+    - o 8,0 14,4 GABINETE DO CEO
+    - a 17,0 21,4 ARQUIVO CONFIDENCIAL
+    - x 23,0 25,4 ACESSO AO HELIPORTO
+    - "r 0,9 11,12 RECE\xC7\xC3O"
+    - o 13,9 25,12 OPEN SPACE
+    - y 0,14 25,17 GARAGEM
+    Routes:
+    - 13,2 13,4 9,4 9,1
+    - 3,4 1,3 5,1
+    - 1,6 24,6
+    - 6,10 1,10 3,12 10,11
+    - 20,10 14,10 14,12 24,12 24,10
+    - 6,15 24,15
+    GuardViewDistance: 9.5
+    GuardChaseSpeed: 4.8
+    GuardConfirmTime: 0.2
+    GuardReaction: 1
+    CorpseInvestigation: 1
+    RadioRange: 1.15
+    CameraRange: 9
+    CameraDetectTime: 0.95
+    Mission:
+      codename: CONSELHO SOMBRA
+      briefing: "A administra\xE7\xE3o da Halvorsen esconde contratos de armamento.
+        Entra pela garagem, rouba o cart\xE3o do diretor de seguran\xE7a e usa o
+        computador do CEO para abrir o arquivo."
+      objectives:
+      - id: enter
+        title: Entrar na sede pela garagem
+        type: 10
+        optional: 0
+        tag: r
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: card
+        title: "Roubar o cart\xE3o do diretor de seguran\xE7a"
+        type: 6
+        optional: 0
+        tag: E
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: door
+        title: Entrar no gabinete do CEO
+        type: 7
+        optional: 0
+        tag: ceo
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: hack
+        title: Hackear o computador do CEO
+        type: 4
+        optional: 0
+        tag: ceo
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: intel
+        title: Recuperar os contratos do arquivo
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: hack
+        important: 1
+      - id: exit
+        title: Escapar pelo heliporto
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: cams
+        title: "Desligar as c\xE2maras (centro de seguran\xE7a)"
+        type: 5
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: chief
+        title: Neutralizar o chefe da guarda
+        type: 1
+        optional: 1
+        tag: chief
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: T0
+        tag: sec
+        label: "CONSOLA DE SEGURAN\xC7A"
+        effect: 2
+        effectTarget: 
+        keycard: 
+      - key: T1
+        tag: ceo
+        label: COMPUTADOR DO CEO
+        effect: 1
+        effectTarget: archive
+        keycard: 
+      - key: D0
+        tag: ceo
+        label: GABINETE DO CEO
+        effect: 0
+        effectTarget: 
+        keycard: E
+      - key: D1
+        tag: archive
+        label: ARQUIVO
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: I0
+        tag: 
+        label: CONTRATOS
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: HELIPORTO
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 2
+        keycard: E
+        targetTag: 
+        label: "DIRETOR DE SEGURAN\xC7A"
+      - guardIndex: 4
+        keycard: 
+        targetTag: chief
+        label: CHEFE DA GUARDA

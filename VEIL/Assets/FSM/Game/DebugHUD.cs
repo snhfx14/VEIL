@@ -1,57 +1,46 @@
 using System.Collections.Generic;
 using AulaFSM.Enemy;
 using AulaFSM.Player;
+using AulaFSM.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AulaFSM
 {
     /// <summary>
-    /// HUD durante o jogo + visualização das máquinas de estados em tempo real:
-    ///  - label com o estado atual por cima de cada personagem
-    ///  - painel com o estado atual, tempo no estado e histórico de transições (F1 liga/desliga)
+    /// HUD durante o jogo (com a mesma identidade visual dos menus) + visualização das máquinas de estados:
+    ///  - barra superior: operação, vida, diamantes, alvos e alerta da zona;
+    ///  - label com o estado atual por cima de cada personagem e medidor de deteção dos guardas;
+    ///  - painel com o estado atual, tempo no estado e histórico de transições (F1 liga/desliga).
+    /// O HUD não é clicável: nunca interfere com os cliques de movimento do jogador.
     /// </summary>
     public class DebugHUD : MonoBehaviour
     {
-        public bool showDebugPanel = true;
-
-        private GUIStyle _label, _panelText, _title;
-        private Texture2D _white;
         private readonly List<IStateMachineOwner> _owners = new List<IStateMachineOwner>();
-        private static readonly Color Ink = new Color(0.08f, 0.09f, 0.12f);
 
         private void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.f1Key.wasPressedThisFrame) showDebugPanel = !showDebugPanel;
-        }
-
-        private void InitStyles()
-        {
-            if (_label != null) return;
-            _white = Texture2D.whiteTexture;
-            _label = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold, fontSize = 15 };
-            _panelText = new GUIStyle(GUI.skin.label) { fontSize = 12, richText = true, wordWrap = false };
-            _title = new GUIStyle(GUI.skin.label) { fontSize = 14, fontStyle = FontStyle.Bold, richText = true };
+            if (kb != null && kb.f1Key.wasPressedThisFrame) GameSettings.SetFsmPanel(!GameSettings.ShowFsmPanel);
         }
 
         private void OnGUI()
         {
+            if (Event.current.type != EventType.Repaint) return;
             var gm = GameManager.Instance;
             if (gm == null || gm.StateMachine.CurrentState == null) return;
-            InitStyles();
 
             var state = gm.StateMachine.CurrentState;
             bool inGame = state is GamePlayingState || state is GameReadyState;
+            if (!inGame) return; // nos ecrãs de menu só o MenuUI desenha
 
-            // Nos ecrãs de menu/pausa/vitória/game over só o MenuUI desenha (nada por cima dos painéis)
-            if (!inGame) return;
-
+            Ui.BeginFrame();
             CollectOwners(gm.Player);
             DrawWorldLabels();
             DrawPopups();
-            DrawPlayerHUD(gm);
-            if (showDebugPanel) DrawDebugPanel();
+            float k = state is GameReadyState ? Ui.EaseOut((gm.StateMachine.TimeInState - (gm.ReadyDuration - 0.6f)) / 0.6f) : 1f;
+            if (k > 0f) DrawPlayerHUD(gm, k);
+            if (GameSettings.ShowFsmPanel && state is GamePlayingState) DrawDebugPanel();
         }
 
         private void CollectOwners(PlayerController player)
@@ -72,30 +61,31 @@ namespace AulaFSM
             foreach (var owner in _owners)
             {
                 if (owner is GameManager) continue;
-                var state = owner.StateMachine.CurrentState;
-                if (state == null) continue;
+                var st = owner.StateMachine.CurrentState;
+                if (st == null) continue;
 
                 Vector3 screen = cam.WorldToScreenPoint(owner.transform.position + Vector3.up * 2.4f);
                 if (screen.z < 0) continue;
-                var rect = new Rect(screen.x - 90, Screen.height - screen.y - 14, 180, 28);
-                ShadowLabel(rect, state.Name, _label, state.DebugColor);
+                float x = screen.x / Ui.S, y = (Screen.height - screen.y) / Ui.S;
+                var r = new Rect(x - 110f, y - 16f, 220f, 22f);
+                Ui.Text(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), st.Name, 16f, new Color(0, 0, 0, 0.85f), Ui.Font.Display, TextAnchor.MiddleCenter, 1f);
+                Ui.Text(r, st.Name, 16f, st.DebugColor, Ui.Font.Display, TextAnchor.MiddleCenter, 1f);
 
-                // Medidor de consciência do guarda (enche à medida que te vê: amarelo → vermelho)
+                // Medidor de consciência do guarda (enche à medida que te vê)
                 if (owner is EnemyAI enemy && !enemy.Health.IsDead && enemy.Awareness > 0.01f)
                 {
-                    var bar = new Rect(screen.x - 32, Screen.height - screen.y + 12, 64, 8);
-                    Fill(bar, new Color(0, 0, 0, 0.7f));
-                    Fill(new Rect(bar.x + 1, bar.y + 1, (bar.width - 2) * enemy.Awareness, bar.height - 2),
-                        Color.Lerp(new Color(1f, 0.9f, 0.2f), new Color(1f, 0.15f, 0.1f), enemy.Awareness));
+                    var bar = new Rect(x - 34f, y + 9f, 68f, 6f);
+                    Ui.Fill(bar, new Color(0, 0, 0, 0.75f));
+                    Ui.Fill(new Rect(bar.x + 1f, bar.y + 1f, (bar.width - 2f) * enemy.Awareness, bar.height - 2f),
+                        Color.Lerp(Ui.Warn, Ui.Accent, enemy.Awareness));
                 }
 
-                // Barra de vida (só o jogador)
                 if (owner is PlayerController p)
                 {
-                    var bar = new Rect(screen.x - 30, Screen.height - screen.y + 12, 60, 7);
-                    Fill(bar, new Color(0, 0, 0, 0.6f));
-                    Fill(new Rect(bar.x + 1, bar.y + 1, (bar.width - 2) * p.Health.Normalized, bar.height - 2),
-                        Color.Lerp(Color.red, Color.green, p.Health.Normalized));
+                    var bar = new Rect(x - 30f, y + 9f, 60f, 5f);
+                    Ui.Fill(bar, new Color(0, 0, 0, 0.7f));
+                    Ui.Fill(new Rect(bar.x + 1f, bar.y + 1f, (bar.width - 2f) * p.Health.Normalized, bar.height - 2f),
+                        p.Health.Normalized > 0.3f ? Ui.TextMain : Ui.Accent);
                 }
             }
         }
@@ -114,105 +104,101 @@ namespace AulaFSM
 
                 Vector3 sp = cam.WorldToScreenPoint(p.Position + Vector3.up * (k * 1.2f));
                 if (sp.z < 0) continue;
-                float pop = k < 0.12f ? Mathf.Lerp(0.4f, 1.25f, k / 0.12f) : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((k - 0.12f) / 0.15f));
-                int size = Mathf.RoundToInt(p.Size * pop * Screen.height / 1080f);
-                var old = GUI.color;
-                GUI.color = new Color(1, 1, 1, 1f - Mathf.Clamp01((k - 0.7f) / 0.3f));
-                UIKit.Text(new Rect(sp.x - 150, Screen.height - sp.y - 30, 300, 60), p.Text, size, p.Color, Ink, Mathf.Max(2, size / 12));
-                GUI.color = old;
+                float pop = k < 0.12f ? Mathf.Lerp(0.4f, 1.2f, k / 0.12f) : Mathf.Lerp(1.2f, 1f, Mathf.Clamp01((k - 0.12f) / 0.15f));
+                float size = p.Size * pop;
+                Ui.Alpha = 1f - Mathf.Clamp01((k - 0.7f) / 0.3f);
+                var r = new Rect(sp.x / Ui.S - 200f, (Screen.height - sp.y) / Ui.S - 30f, 400f, 60f);
+                Ui.Text(new Rect(r.x + 2f, r.y + 2.5f, r.width, r.height), p.Text, size, new Color(0, 0, 0, 0.9f), Ui.Font.Display, TextAnchor.MiddleCenter, 2f);
+                Ui.Text(r, p.Text, size, p.Color, Ui.Font.Display, TextAnchor.MiddleCenter, 2f);
+                Ui.Alpha = 1f;
             }
         }
 
         // --------------------------------------------------------------- HUD do jogador (topo do ecrã)
-        private void DrawPlayerHUD(GameManager gm)
+        private static void DrawPlayerHUD(GameManager gm, float k)
         {
-            float s = Screen.height / 1080f;
-            var old = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
-            float w = Screen.width / s;
+            Ui.Alpha = k;
+            Ui.Offset = new Vector2(0f, (1f - k) * -20f);
+            float x = 36f, y = 28f;
 
-            // Alvos (centro)
-            var targets = new Rect(w / 2 - 170, 18, 340, 64);
-            GUI.Box(targets, GUIContent.none, UIKit.Box(new Color(0.9f, 0.2f, 0.22f), Ink, 20, 4));
-            UIKit.Text(targets, $"ALVOS  {gm.EnemiesKilled} / {gm.TotalEnemies}", 34, Color.white, Ink, 3);
+            // Esquerda: operação + vida + diamantes
+            var left = new Rect(x, y, 360f, 112f);
+            Ui.Tex(new Rect(0, 0, 640f, 190f), Ui.HGradient, new Color(0, 0, 0, 0.55f));
+            Ui.Text(new Rect(x, y, 360f, 18f), $"OP {gm.LevelIndex + 1:00}  //  {gm.Level.Name.ToUpperInvariant()}", 14f, Ui.TextDim, Ui.Font.Mono, TextAnchor.MiddleLeft, 2f);
+            Ui.Text(new Rect(x, y + 26f, 100f, 18f), "VIDA", 12f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleLeft, 2f);
+            float hp = gm.Player != null ? gm.Player.Health.Normalized : 0f;
+            Widgets.Segments(new Rect(x + 60f, y + 30f, 220f, 10f), hp, 4, hp > 0.3f ? Ui.TextMain : Ui.Accent, Ui.A(Ui.Line, 0.9f), 4f);
+            Ui.IconAt(new Rect(x, y + 56f, 18f, 18f), Ui.Icon.Diamond, Ui.Gem);
+            Ui.Text(new Rect(x + 28f, y + 52f, 200f, 26f), $"{gm.GemsCollected} / {gm.TotalGems}", 20f, Ui.TextMain, Ui.Font.Display, TextAnchor.MiddleLeft, 1.5f);
+            Ui.IconAt(new Rect(x + 120f, y + 56f, 18f, 18f), Ui.Icon.Clock, Ui.TextDim);
+            Ui.Text(new Rect(x + 148f, y + 52f, 200f, 26f), MenuUI.FormatTime(gm.PlayTime), 20f, Ui.TextMain, Ui.Font.Display, TextAnchor.MiddleLeft, 1.5f);
 
-            // Alerta da zona (sobe com cada cadáver descoberto) e se já foste detetado
+            // Centro: alvos + alerta da zona
+            float cx = Ui.W / 2f;
+            Ui.Tex(new Rect(cx - 360f, -60f, 720f, 220f), Ui.Glow, new Color(0, 0, 0, 0.75f));
+            Ui.Text(new Rect(cx - 200f, y - 2f, 400f, 18f), "ALVOS", 12f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleCenter, 3f);
+            Ui.Text(new Rect(cx - 200f, y + 14f, 400f, 44f), $"{gm.EnemiesKilled} / {gm.TotalEnemies}", 40f, Ui.TextMain, Ui.Font.Display, TextAnchor.MiddleCenter, 3f);
+            int n = Mathf.Max(1, gm.TotalEnemies);
+            float pw = 18f, pg = 6f, px = cx - (n * pw + (n - 1) * pg) / 2f;
+            for (int i = 0; i < n; i++)
+                Ui.Fill(new Rect(px + i * (pw + pg), y + 62f, pw, 3f), i < gm.EnemiesKilled ? Ui.Accent : Ui.LineHi);
+
             int zone = GuardSquad.ZoneAlert;
-            var zoneRect = new Rect(w / 2 - 170, 90, 340, 40);
-            Color zoneColor = zone == 0 ? new Color(0.2f, 0.5f, 0.3f, 0.85f) : Color.Lerp(new Color(0.9f, 0.6f, 0.1f), new Color(0.9f, 0.1f, 0.1f), (zone - 1) / 2f);
-            GUI.Box(zoneRect, GUIContent.none, UIKit.Box(zoneColor, Ink, 14, 3));
             string zoneText = zone == 0 ? "ZONA CALMA" : zone == 1 ? "ZONA EM ALERTA" : zone == 2 ? "ALERTA ELEVADO" : "ALERTA MÁXIMO";
-            UIKit.Text(zoneRect, gm.Detections > 0 ? $"{zoneText}  •  DETETADO {gm.Detections}x" : zoneText, 20, Color.white, Ink, 2);
+            if (gm.Detections > 0) zoneText += $"  ·  DETETADO {gm.Detections}×";
+            Color zc = zone == 0 ? Ui.TextDim : zone == 1 ? Ui.Warn : Ui.Accent;
+            float zw = Ui.TextWidth(zoneText, 13f, Ui.Font.Mono, 2f) + 44f;
+            var zr = new Rect(cx - zw / 2f, y + 78f, zw, 26f);
+            Ui.Fill(zr, new Color(0, 0, 0, 0.55f));
+            Ui.Frame(zr, Ui.A(zc, 0.7f));
+            bool blink = zone == 0 || Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.55f;
+            if (blink) Ui.Fill(new Rect(zr.x + 12f, zr.center.y - 4f, 8f, 8f), zc);
+            Ui.Text(new Rect(zr.x + 28f, zr.y, zr.width - 32f, zr.height), zoneText, 13f, zc, Ui.Font.Mono, TextAnchor.MiddleLeft, 2f);
 
-            // Vida + diamantes + nível (esquerda)
-            var box = new Rect(18, 18, 330, 120);
-            GUI.Box(box, GUIContent.none, UIKit.Box(new Color(0, 0, 0, 0.5f), new Color(1, 1, 1, 0.15f), 18, 3));
-            UIKit.Text(new Rect(36, 26, 300, 34), $"NÍVEL {gm.LevelIndex + 1} — {gm.Level.Name}", 22, Color.white, Ink, 2, TextAnchor.MiddleLeft);
-            if (gm.Player != null)
-            {
-                var bar = new Rect(36, 66, 290, 22);
-                GUI.Box(bar, GUIContent.none, UIKit.Box(new Color(0.15f, 0.15f, 0.18f), Ink, 8, 2));
-                float hp = gm.Player.Health.Normalized;
-                if (hp > 0.01f)
-                    GUI.Box(new Rect(bar.x + 3, bar.y + 3, (bar.width - 6) * hp, bar.height - 6), GUIContent.none,
-                        UIKit.Box(Color.Lerp(new Color(0.9f, 0.2f, 0.2f), new Color(0.3f, 0.85f, 0.3f), hp), Color.clear, 6, 0));
-            }
-            UIKit.Text(new Rect(36, 94, 300, 34), $"Diamantes: {gm.GemsCollected} / {gm.TotalGems}", 22, new Color(0.5f, 1f, 1f), Ink, 2, TextAnchor.MiddleLeft);
+            // Canto inferior direito: lembrete da pausa
+            Widgets.KeyCap(new Rect(Ui.W - 140f, Ui.H - 56f, 46f, 26f), "ESC", 13f);
+            Ui.Text(new Rect(Ui.W - 86f, Ui.H - 56f, 80f, 26f), "PAUSA", 13f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleLeft, 2f);
 
-            GUI.matrix = old;
+            Ui.Alpha = 1f;
+            Ui.Offset = Vector2.zero;
         }
 
         // --------------------------------------------------------------- Painel de debug das FSMs
         private void DrawDebugPanel()
         {
-            const float width = 400f;
-            float x = Screen.width - width - 16;
-            float y = 16;
+            const float width = 380f;
+            float x = Ui.W - width - 24f;
+            float y = 150f;
 
-            float height = 30;
-            foreach (var o in _owners) height += 40 + Mathf.Min(3, o.StateMachine.History.Count) * 15;
-            Fill(new Rect(x, y, width, height), new Color(0, 0, 0, 0.6f));
-
-            GUI.Label(new Rect(x + 10, y + 6, width, 20), "<color=#9cf>MÁQUINAS DE ESTADOS</color>  <size=11>(F1 esconder)</size>", _title);
-            y += 30;
+            float height = 44f;
+            foreach (var o in _owners) height += 30f + Mathf.Min(3, o.StateMachine.History.Count) * 17f + 8f;
+            height = Mathf.Min(height, Ui.H - y - 90f);
+            var panel = new Rect(x, y, width, height);
+            Ui.Fill(panel, Ui.A(Ui.Black, 0.72f));
+            Ui.Frame(panel, Ui.A(Ui.Line, 0.9f));
+            Ui.Text(new Rect(x + 14f, y + 10f, width, 18f), "// MÁQUINAS DE ESTADOS", 13f, Ui.TextDim, Ui.Font.Mono, TextAnchor.MiddleLeft, 1.5f);
+            Ui.Text(new Rect(x, y + 10f, width - 14f, 18f), "F1", 12f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleRight);
+            y += 40f;
 
             foreach (var owner in _owners)
             {
+                if (y > panel.yMax - 30f) break;
                 var sm = owner.StateMachine;
-                var state = sm.CurrentState;
-                string hex = state != null ? ColorUtility.ToHtmlStringRGB(state.DebugColor) : "FFFFFF";
-                GUI.Label(new Rect(x + 10, y, width - 20, 20),
-                    $"<b>{owner.DisplayName}</b>:  <color=#{hex}><b>{state?.Name}</b></color>   <size=11>{sm.TimeInState:0.0}s</size>", _title);
-                y += 20;
+                var st = sm.CurrentState;
+                Ui.Fill(new Rect(x + 14f, y + 7f, 6f, 6f), st != null ? st.DebugColor : Color.white);
+                Ui.Text(new Rect(x + 28f, y, 150f, 20f), owner.DisplayName, 15f, Ui.TextMain, Ui.Font.Body);
+                Ui.Text(new Rect(x + 150f, y, 170f, 20f), st?.Name, 15f, st != null ? st.DebugColor : Color.white, Ui.Font.Display, TextAnchor.MiddleLeft, 0.5f);
+                Ui.Text(new Rect(x, y, width - 14f, 20f), $"{sm.TimeInState:0.0}s", 12f, Ui.TextFaint, Ui.Font.Mono, TextAnchor.MiddleRight);
+                y += 24f;
 
                 int lines = Mathf.Min(3, sm.History.Count);
                 for (int i = 0; i < lines; i++)
                 {
-                    string alpha = i == 0 ? "dddddd" : "888888";
-                    GUI.Label(new Rect(x + 22, y, width - 30, 16), $"<color=#{alpha}>{sm.History[i]}</color>", _panelText);
-                    y += 15;
+                    Ui.Text(new Rect(x + 28f, y, width - 40f, 16f), sm.History[i], 11.5f, i == 0 ? Ui.TextDim : Ui.TextFaint, Ui.Font.Mono);
+                    y += 17f;
                 }
-                y += 20;
+                y += 14f;
             }
-        }
-
-        // --------------------------------------------------------------- Helpers
-        private void Fill(Rect r, Color c)
-        {
-            var old = GUI.color;
-            GUI.color = c;
-            GUI.DrawTexture(r, _white);
-            GUI.color = old;
-        }
-
-        private static void ShadowLabel(Rect r, string text, GUIStyle style, Color color)
-        {
-            var old = style.normal.textColor;
-            style.normal.textColor = Color.black;
-            GUI.Label(new Rect(r.x + 1.5f, r.y + 1.5f, r.width, r.height), text, style);
-            style.normal.textColor = color;
-            GUI.Label(r, text, style);
-            style.normal.textColor = old;
         }
     }
 }

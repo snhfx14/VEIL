@@ -21,11 +21,36 @@ namespace AulaFSM.Enemy
         private static readonly HashSet<EnemyAI> DiscoveredCorpses = new HashSet<EnemyAI>();
         private static readonly Dictionary<EnemyAI, Vector3> SearchClaims = new Dictionary<EnemyAI, Vector3>();
 
+        /// <summary>Comunicações cortadas (sabotagem): os avisos por rádio deixam de chegar aos colegas.</summary>
+        public static bool RadioJammed;
+        /// <summary>Multiplicador da distância de visão dos guardas (corte de energia = só lanternas).</summary>
+        public static float VisionMultiplier = 1f;
+
         public static void Reset()
         {
             ZoneAlert = 0;
             DiscoveredCorpses.Clear();
             SearchClaims.Clear();
+            RadioJammed = false;
+            VisionMultiplier = 1f;
+        }
+
+        /// <summary>
+        /// Alarme do sistema de segurança (câmaras): sobe o alerta da zona e manda os guardas num raio
+        /// procurar na posição indicada. Com as comunicações cortadas o alarme não chega aos guardas.
+        /// </summary>
+        public static int RaiseAlarm(Vector3 position, float radius)
+        {
+            ZoneAlert = Mathf.Min(MaxZoneAlert, ZoneAlert + 1);
+            if (RadioJammed) return 0;
+            int count = 0;
+            foreach (var g in EnemyAI.All)
+            {
+                if (g == null || g.Health.IsDead) continue;
+                if (Vector3.Distance(g.transform.position, position) > radius) continue;
+                if (g.ReceiveAlert(position)) count++;
+            }
+            return count;
         }
 
         // ------------------------------------------------------------------ Cadáveres
@@ -48,6 +73,7 @@ namespace AulaFSM.Enemy
         /// </summary>
         public static int Broadcast(EnemyAI sender, Vector3 position, float radius)
         {
+            if (RadioJammed) return 0; // sem rádio, ninguém recebe o aviso
             int count = 0;
             foreach (var ally in EnemyAI.All)
             {

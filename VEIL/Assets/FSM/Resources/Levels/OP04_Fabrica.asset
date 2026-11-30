@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP04_Fabrica
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 4
+  version: 4
+  data:
+    Name: "F\xE1brica"
+    Location: "F\xE1brica Kessler \xB7 setor de produ\xE7\xE3o"
+    Hint: "Sem energia, as c\xE2maras apagam-se e os guardas s\xF3 t\xEAm as lanternas."
+    DefaultZone: p
+    DefaultZoneName: "PLANTA DE PRODU\xC7\xC3O"
+    Map:
+    - .G....Y.....Y..WQQQ...
+    - ..S............W......
+    - .....##....##......X..
+    - ........C......W..E...
+    - ..oo...........WQQ....
+    - WWWWWW.........WWWWWWW
+    - .J...W..V....Y.......G
+    - .K...W................
+    - ..J......B....B.....F.
+    - ....EW....oooo........
+    - WWWWWW..Y.......WWWWWW
+    - ......##........W.MMM.
+    - WDWW.......H.C........
+    - ...W............W.G...
+    - .Z.W....o.......WWWWWW
+    - ...W......P...........
+    Rooms:
+    - "e 16,0 21,4 SALA EL\xC9TRICA"
+    - "o 0,6 4,9 ESCRIT\xD3RIO DA F\xC1BRICA"
+    - "c 17,11 21,13 POSTO DE SEGURAN\xC7A"
+    - "x 0,13 2,15 SA\xCDDA DE SERVI\xC7O"
+    Routes:
+    - 2,1 10,1
+    - 18,3 20,1 20,4
+    - 20,8 12,8 12,3 7,3 7,9 20,9
+    - 4,9 4,6 1,8
+    - 11,12 5,12
+    GuardViewDistance: 9
+    GuardChaseSpeed: 4.5
+    GuardConfirmTime: 0.25
+    GuardReaction: 0.95
+    CorpseInvestigation: 0
+    RadioRange: 1
+    CameraRange: 8.5
+    CameraDetectTime: 1.1
+    Mission:
+      codename: BLACKOUT
+      briefing: "Corta a energia na sala el\xE9trica: as c\xE2maras apagam-se e os
+        guardas ficam s\xF3 com as lanternas. O cart\xE3o da sa\xEDda de servi\xE7o
+        est\xE1 no escrit\xF3rio."
+      objectives:
+      - id: power
+        title: Desativar o sistema de energia
+        type: 8
+        optional: 0
+        tag: power
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: card
+        title: "Recuperar o cart\xE3o do escrit\xF3rio"
+        type: 6
+        optional: 0
+        tag: B
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: door
+        title: "Desbloquear a sa\xEDda de servi\xE7o"
+        type: 7
+        optional: 0
+        tag: exitdoor
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: exit
+        title: "Escapar pela sa\xEDda de servi\xE7o"
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: sniper
+        title: Neutralizar o atirador
+        type: 1
+        optional: 1
+        tag: sniper
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: X0
+        tag: power
+        label: GERADOR
+        effect: 3
+        effectTarget: 
+        keycard: 
+      - key: K0
+        tag: 
+        label: 
+        effect: 0
+        effectTarget: 
+        keycard: B
+      - key: D0
+        tag: exitdoor
+        label: "SA\xCDDA DE SERVI\xC7O"
+        effect: 0
+        effectTarget: 
+        keycard: B
+      - key: Z0
+        tag: 
+        label: "SA\xCDDA"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 0
+        keycard: 
+        targetTag: sniper
+        label: ATIRADOR

@@ -1,0 +1,158 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP03_Labirinto
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 3
+  version: 4
+  data:
+    Name: Labirinto
+    Location: "Arquivo subterr\xE2neo do Banco Meridiano"
+    Hint: "O terminal do posto de seguran\xE7a mostra quem tem o cart\xE3o."
+    DefaultZone: a
+    DefaultZoneName: "ARQUIVO SUBTERR\xC2NEO"
+    Map:
+    - ....W...........G..Z
+    - .T..W..AAA..AAA.....
+    - .M.......E..........
+    - WW.WW..AAA..AAA..F..
+    - ....................
+    - ..AA..AA..AA..AA..AA
+    - ....................
+    - ..AA.......E....AA..
+    - .......WWDDWW.......
+    - .G.....W.I..W.......
+    - ..AA...W..H.W..AA...
+    - .......W....W....G..
+    - ..AA...WWWWWW..AA...
+    - ....................
+    - ..oo....P.......oo..
+    - .G..................
+    Rooms:
+    - "c 0,0 3,2 POSTO DE SEGURAN\xC7A"
+    - v 8,9 11,11 COFRE
+    - "x 17,0 19,0 ESCADA DE SERVI\xC7O"
+    - "h 0,13 19,15 \xC1TRIO DE ENTRADA"
+    Routes:
+    - 9,2 17,2 17,4 6,4 6,2
+    - 17,3 18,11 13,11 13,6
+    - 11,7 4,7 4,4 15,4 15,7
+    - 10,10
+    GuardViewDistance: 8.5
+    GuardChaseSpeed: 4.3
+    GuardConfirmTime: 0.3
+    GuardReaction: 0.9
+    CorpseInvestigation: 0
+    RadioRange: 1
+    CameraRange: 9
+    CameraDetectTime: 0.9
+    Mission:
+      codename: COFRE
+      briefing: "Os ficheiros do banco est\xE3o no cofre central. Um dos guardas
+        da ronda tem o cart\xE3o de acesso; o terminal do posto de seguran\xE7a localiza-o."
+      objectives:
+      - id: card
+        title: "Roubar o cart\xE3o de acesso"
+        type: 6
+        optional: 0
+        tag: A
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: door
+        title: Abrir o cofre
+        type: 7
+        optional: 0
+        tag: vault
+        count: 1
+        revealedBy: 
+        important: 0
+      - id: intel
+        title: Recuperar os ficheiros do cofre
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: exit
+        title: "Escapar pela escada de servi\xE7o"
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: hack
+        title: "Hackear o terminal de seguran\xE7a"
+        type: 4
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: heavy
+        title: Neutralizar o guarda do cofre
+        type: 1
+        optional: 1
+        tag: vaultguard
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: D0
+        tag: vault
+        label: COFRE
+        effect: 0
+        effectTarget: 
+        keycard: A
+      - key: D1
+        tag: vault
+        label: COFRE
+        effect: 0
+        effectTarget: 
+        keycard: A
+      - key: T0
+        tag: sec
+        label: "TERMINAL DE SEGURAN\xC7A"
+        effect: 6
+        effectTarget: 
+        keycard: 
+      - key: I0
+        tag: 
+        label: FICHEIROS DO COFRE
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: "ESCADA DE SERVI\xC7O"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 0
+        keycard: A
+        targetTag: 
+        label: 
+      - guardIndex: 3
+        keycard: 
+        targetTag: vaultguard
+        label: GUARDA DO COFRE

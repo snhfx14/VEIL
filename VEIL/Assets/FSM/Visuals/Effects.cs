@@ -170,16 +170,23 @@ namespace AulaFSM.Visuals
         public static AudioClip Huh => _huh != null ? _huh : (_huh = Make("Huh", 0.18f, Huh_));
         public static AudioClip Win => _win != null ? _win : (_win = Make("Win", 1.1f, Win_));
         public static AudioClip Lose => _lose != null ? _lose : (_lose = Make("Lose", 1.0f, Lose_));
-        private static AudioClip _slash, _stab, _gun, _hurt, _pickup, _click, _alert, _huh, _win, _lose;
+        // Interface (menus): discretos, curtos e secos
+        public static AudioClip UiHover => _uiHover != null ? _uiHover : (_uiHover = Make("UiHover", 0.035f, UiHover_));
+        public static AudioClip UiConfirm => _uiConfirm != null ? _uiConfirm : (_uiConfirm = Make("UiConfirm", 0.16f, UiConfirm_));
+        public static AudioClip UiBack => _uiBack != null ? _uiBack : (_uiBack = Make("UiBack", 0.14f, UiBack_));
+        private static AudioClip _slash, _stab, _gun, _hurt, _pickup, _click, _alert, _huh, _win, _lose, _uiHover, _uiConfirm, _uiBack;
+
+        /// <summary>Volume dos efeitos sonoros (Definições → Áudio).</summary>
+        public static float Volume = 1f;
 
         public static void Play(AudioClip clip, float volume = 1f, float pitch = 1f, float pitchJitter = 0.06f)
         {
-            if (clip == null) return;
+            if (clip == null || Volume <= 0f) return;
             EnsureSources();
             var s = _sources[_next];
             _next = (_next + 1) % _sources.Length;
             s.pitch = pitch * (1f + Random.Range(-pitchJitter, pitchJitter));
-            s.PlayOneShot(clip, volume);
+            s.PlayOneShot(clip, volume * Volume);
         }
 
         private static void EnsureSources()
@@ -188,7 +195,8 @@ namespace AulaFSM.Visuals
             if (Object.FindFirstObjectByType<AudioListener>() == null && Camera.main != null)
                 Camera.main.gameObject.AddComponent<AudioListener>();
             var go = new GameObject("Sfx");
-            _sources = new AudioSource[10];
+            Object.DontDestroyOnLoad(go); // os sons da interface continuam ao mudar de cena
+            _sources = new AudioSource[12];
             for (int i = 0; i < _sources.Length; i++)
             {
                 _sources[i] = go.AddComponent<AudioSource>();
@@ -233,6 +241,11 @@ namespace AulaFSM.Visuals
             float lt = t - i * 0.13f;
             return (Sine(t, notes[i]) * 0.5f + Sine(t, notes[i] * 2f) * 0.15f) * Env(lt, 0.005f, i == 3 ? 0.35f : 0.1f) * 0.5f;
         }
+
+        private static float UiHover_(float t, float d) => Sine(t, 2400f) * Env(t, 0.001f, 0.006f) * 0.18f;
+        private static float UiConfirm_(float t, float d) =>
+            (Sine(t, t < 0.05f ? 880f : 1320f) * 0.35f + Sine(t, 110f) * 0.25f * Env(t, 0.002f, 0.04f)) * Env(t < 0.05f ? t : t - 0.05f, 0.002f, 0.035f);
+        private static float UiBack_(float t, float d) => Sine(t, t < 0.05f ? 990f : 660f) * Env(t < 0.05f ? t : t - 0.05f, 0.002f, 0.03f) * 0.3f;
 
         private static float Lose_(float t, float d)
         {

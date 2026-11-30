@@ -1,0 +1,257 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP10_Abismo
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 10
+  version: 4
+  data:
+    Name: Abismo
+    Location: "Complexo subterr\xE2neo Abismo \xB7 40 m abaixo do solo"
+    Hint: "Cada porta depende da anterior. Planeia antes de avan\xE7ar."
+    DefaultZone: h
+    DefaultZoneName: "GALERIA SUBTERR\xC2NEA"
+    Map:
+    - Z....W...WR.R.T..R.RW...WQ.X.Q
+    - .....W.G.W.....I....W...W.....
+    - .....W...WR.R..E.R.RW...W.....
+    - .....W...W..........W...W..E..
+    - WW.WWW...WR.R....R.RW...WWW.WW
+    - S........W..........W.........
+    - ....C....WWWWWDWWWWWW.........
+    - .........................C....
+    - ......E..............E........
+    - WWWW.WWWW..WWW..WWW..WWWW.WWWW
+    - L.L..L.LW..WM.MM.MW..WQ.Q..Q.Q
+    - ........W..W..T...W..W........
+    - L.L..L.L.................X....
+    - ...E....W..W.H....W..W..E.....
+    - L.L..L.LW..WM.MM.MW..WQ.Q..Q.G
+    - WWWWWWWWW..WWWWWWWW..WWWWWWWWW
+    - .........C..........C.........
+    - WWWWWWWWWWWWWWDWWWWWWWWWWWWWWW
+    - .........E...........WM.M..M.M
+    - ..oo.....##.....oo...W....T...
+    - .G..................C.......F.
+    - ...P..........................
+    Rooms:
+    - "x 0,0 4,3 PO\xC7O DE EMERG\xCANCIA"
+    - "v 10,0 19,5 N\xDACLEO ABISMO"
+    - "m 25,0 29,3 COMUNICA\xC7\xD5ES"
+    - "l 0,10 7,14 LABORAT\xD3RIOS"
+    - "c 12,10 17,14 SEGURAN\xC7A INTERNA"
+    - e 22,10 29,14 REATOR
+    - "r 0,18 20,21 \xC1TRIO DOS ELEVADORES"
+    - c 22,18 29,21 POSTO DE CONTROLO
+    Routes:
+    - 11,3 18,3 18,5 11,5
+    - 27,3 25,1 29,1
+    - 0,5 8,5
+    - 1,8 13,8 13,7 1,7
+    - 21,8 28,8 28,5 21,5
+    - 3,13 1,11 6,11 6,13
+    - 13,13 17,13 17,12 12,12
+    - 24,13 23,11 28,11 28,13
+    - 10,18 18,18
+    - 28,20 23,20 25,18
+    GuardViewDistance: 11
+    GuardChaseSpeed: 5.3
+    GuardConfirmTime: 0.12
+    GuardReaction: 1.2
+    CorpseInvestigation: 1
+    RadioRange: 1.6
+    CameraRange: 10.5
+    CameraDetectTime: 0.7
+    Mission:
+      codename: ABISMO
+      briefing: "O Protocolo Abismo est\xE1 no n\xFAcleo do complexo, 40 metros abaixo
+        do solo. Abre caminho setor a setor: elevador, vigil\xE2ncia, cart\xE3o do
+        chefe de seguran\xE7a, n\xFAcleo \u2014 e sai pelo po\xE7o de emerg\xEAncia."
+      objectives:
+      - id: lift
+        title: Hackear o terminal do elevador
+        type: 4
+        optional: 0
+        tag: elevator
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: cams
+        title: "Desligar as c\xE2maras do setor interior"
+        type: 5
+        optional: 0
+        tag: inner
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: card
+        title: "Obter o cart\xE3o do chefe de seguran\xE7a"
+        type: 6
+        optional: 0
+        tag: C
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: door
+        title: "Abrir o n\xFAcleo"
+        type: 7
+        optional: 0
+        tag: core
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: hack
+        title: "Hackear o servidor do n\xFAcleo"
+        type: 4
+        optional: 0
+        tag: core
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: intel
+        title: Recuperar o Protocolo Abismo
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: hack
+        important: 1
+      - id: exit
+        title: "Fugir pelo po\xE7o de emerg\xEAncia"
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: power
+        title: Desligar o reator auxiliar (blackout)
+        type: 8
+        optional: 1
+        tag: power
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: comms
+        title: "Cortar as comunica\xE7\xF5es"
+        type: 8
+        optional: 1
+        tag: comms
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: all
+        title: Eliminar todos os guardas
+        type: 0
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: T0
+        tag: core
+        label: "SERVIDOR DO N\xDACLEO"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: T1
+        tag: sec
+        label: "CONSOLA DE SEGURAN\xC7A"
+        effect: 2
+        effectTarget: inner
+        keycard: 
+      - key: T2
+        tag: elevator
+        label: TERMINAL DO ELEVADOR
+        effect: 1
+        effectTarget: b2
+        keycard: 
+      - key: C0
+        tag: inner
+        label: 
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: C1
+        tag: inner
+        label: 
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: C2
+        tag: inner
+        label: 
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: C3
+        tag: inner
+        label: 
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: C4
+        tag: hall
+        label: 
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: X0
+        tag: comms
+        label: "COMUNICA\xC7\xD5ES"
+        effect: 4
+        effectTarget: 
+        keycard: 
+      - key: X1
+        tag: power
+        label: REATOR AUXILIAR
+        effect: 3
+        effectTarget: 
+        keycard: 
+      - key: D0
+        tag: core
+        label: "N\xDACLEO"
+        effect: 0
+        effectTarget: 
+        keycard: C
+      - key: D1
+        tag: b2
+        label: SETOR INTERIOR
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: I0
+        tag: 
+        label: PROTOCOLO ABISMO
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: "PO\xC7O DE EMERG\xCANCIA"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 6
+        keycard: C
+        targetTag: 
+        label: "CHEFE DE SEGURAN\xC7A"

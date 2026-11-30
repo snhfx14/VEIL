@@ -139,7 +139,8 @@ namespace AulaFSM.Enemy
     public class EnemyInvestigateCorpseState : State<EnemyAI>, IAlertState
     {
         private EnemyAI _corpse;
-        private float _inspectTimer, _repath;
+        private const float MaxApproachTime = 8f; // nunca fica preso a tentar chegar ao corpo
+        private float _inspectTimer, _repath, _approachTimer;
         private bool _arrived;
 
         public EnemyInvestigateCorpseState(EnemyAI owner) : base(owner) { }
@@ -151,7 +152,7 @@ namespace AulaFSM.Enemy
         public override void Enter()
         {
             _corpse = Owner.CorpseTarget;
-            _inspectTimer = _repath = 0f;
+            _inspectTimer = _repath = _approachTimer = 0f;
             _arrived = false;
             IsFinished = _corpse == null;
             Popups.Show(Owner.transform.position + Vector3.up * 2.8f, "?!", new Color(1f, 0.6f, 0.2f), 40);
@@ -165,9 +166,13 @@ namespace AulaFSM.Enemy
 
             if (!_arrived)
             {
+                _approachTimer += dt;
                 _repath -= dt;
                 if (_repath <= 0f) { _repath = 0.5f; Owner.MoveTo(corpsePos, Owner.Speed(Owner.investigateSpeed) * 1.2f); }
-                if (Vector3.Distance(Owner.transform.position, corpsePos) < 1.8f) { _arrived = true; Owner.StopMoving(); }
+                bool close = Vector3.Distance(Owner.transform.position, corpsePos) < 1.8f;
+                // Corpo fora do NavMesh (ex.: encostado a uma caixa): basta chegar ao ponto alcançável mais próximo
+                bool atReachableEdge = _approachTimer > 0.6f && Owner.ReachedDestination;
+                if (close || atReachableEdge || _approachTimer > MaxApproachTime) { _arrived = true; Owner.StopMoving(); }
                 return;
             }
 
@@ -400,7 +405,8 @@ namespace AulaFSM.Enemy
     {
         private const float FallTime = 0.4f;
         private const float SlideTime = 0.3f;
-        private float _timer;
+        private const float MaxSlide = 1.6f;
+        private float _timer, _slide;
         private Transform _model;
         private Quaternion _modelStartWorld;
         private Vector3 _modelStartLocalPos, _startPos, _away, _fallAxis;
@@ -419,6 +425,7 @@ namespace AulaFSM.Enemy
             GuardSquad.ReleaseSearchPoint(Owner);
 
             GameManager.Instance?.RegisterEnemyKilled();
+            Mission.MissionManager.Instance?.OnGuardKilled(Owner); // objetivos de eliminação + cartão que transportava
             Owner.ScareWitnesses();
 
             // Direção do golpe → o corpo é projetado e cai para esse lado
@@ -427,6 +434,9 @@ namespace AulaFSM.Enemy
             _away = _away.sqrMagnitude > 0.01f ? _away.normalized : -Owner.transform.forward;
             _fallAxis = Vector3.Cross(Vector3.up, _away);
             _startPos = Owner.transform.position;
+            // O corpo desliza até à primeira caixa/parede (não atravessa obstáculos)
+            float free = Owner.ClearDistance(_startPos + Vector3.up * 0.5f, _away, MaxSlide + 0.4f, true);
+            _slide = Mathf.Clamp(free - 0.4f, 0f, MaxSlide);
 
             _model = Owner.transform.Find("Model");
             if (_model != null)
@@ -452,7 +462,7 @@ namespace AulaFSM.Enemy
 
             // Projetado para trás (desliza e trava)
             float s = Mathf.Clamp01(_timer / SlideTime);
-            Owner.transform.position = _startPos + _away * (1.6f * (1f - (1f - s) * (1f - s)));
+            Owner.transform.position = _startPos + _away * (_slide * (1f - (1f - s) * (1f - s)));
 
             // Cai na direção do golpe, com um pequeno "ressalto"
             if (_model != null)

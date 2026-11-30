@@ -1,28 +1,64 @@
+﻿using System;
 using System.Collections.Generic;
 using AulaFSM.Enemy;
+using AulaFSM.Mission;
 using UnityEngine;
 
 namespace AulaFSM
 {
     /// <summary>
-    /// Definição de um nível. O mapa é desenhado em texto (cada carácter = 2x2 metros):
-    ///   .  chão                 #  caixa alta (bloqueia passagem E visão)
-    ///   B  caixas empilhadas    o  caixas baixas (bloqueiam passagem, NÃO bloqueiam visão)
-    ///   P  jogador              G  diamante
-    ///   Guardas:  E normal   H pesado   S atirador   F rápido
+    /// Definição de um nível (uma operação da campanha): mapa, salas, guardas, missão e dificuldade.
+    /// Os 10 níveis predefinidos estão em Game/CampaignLibrary.cs e são guardados como ScriptableObjects
+    /// (Assets/FSM/Resources/Levels/*.asset) editáveis no Inspector.
     ///
+    /// O mapa é desenhado em texto (cada carácter = 2x2 metros):
+    ///   Estrutura:  .  chão   W  parede   Y  pilar
+    ///   Cobertura:  #  caixa alta   B  caixas empilhadas   o  caixas baixas (não tapam a visão)
+    ///               U  prateleiras   N  contentor   V  veículo
+    ///   Mobiliário: R  bastidor de servidores   A  armário/arquivo   Q  quadro elétrico
+    ///               J  secretária (baixa)   M  consola de vigilância (baixa)   L  bancada de laboratório (baixa)
+    ///   Jogo:       P  jogador   G  diamante   E H S F  guardas (normal, pesado, atirador, rápido)
+    ///   Missão:     T terminal   C câmara   D porta de segurança   K cartão   X equipamento   I informação   Z saída
+    ///
+    /// Rooms: salas como "zona x0,y0 x1,y1 NOME" (pavimento, iluminação e nome mostrado no HUD).
+    ///   Zonas: w armazém · d cais · y pátio/garagem · p produção · s servidores · c segurança · o escritório
+    ///          a arquivo · v cofre/núcleo · e elétrica · l laboratório · m comunicações · b caserna
+    ///          r receção · h corredor · x saída/evacuação
     /// Routes: um percurso por guarda, pela ordem em que aparecem no mapa (linha a linha).
     ///   Formato "coluna,linha coluna,linha ..." — um só ponto = guarda de posto fixo (roda devagar).
     /// </summary>
+    [Serializable]
     public class LevelData
     {
-        public string Name;
-        public string Hint;
-        public string[] Map;
-        public string[] Routes;
+        [Header("Identidade")]
+        public string Name = "Nível";
+        public string Location = "";
+        [TextArea] public string Hint = "";
+        [Tooltip("Zona por omissão (ver legenda) e nome da área geral.")]
+        public string DefaultZone = "w";
+        public string DefaultZoneName = "ARMAZÉM";
+
+        [Header("Mapa")]
+        public string[] Map = Array.Empty<string>();
+        public string[] Rooms = Array.Empty<string>();
+        public string[] Routes = Array.Empty<string>();
+
+        [Header("Dificuldade")]
         public float GuardViewDistance = 9f;
         public float GuardChaseSpeed = 4.4f;
         public float GuardConfirmTime = 0.2f;
+        [Tooltip("Multiplica a rapidez de reação dos guardas.")]
+        public float GuardReaction = 1f;
+        [Tooltip("Os guardas reparam em cadáveres e dão o alerta (a partir do nível intermédio).")]
+        public bool CorpseInvestigation = true;
+        [Tooltip("Alcance dos avisos por rádio (coordenação entre guardas).")]
+        public float RadioRange = 1f;
+        public float CameraRange = 9f;
+        [Tooltip("Segundos que uma câmara precisa de te ver para dar o alarme.")]
+        public float CameraDetectTime = 0.9f;
+
+        [Header("Missão")]
+        public MissionDef Mission = new MissionDef();
 
         public static bool TryGetGuardType(char c, out GuardType type)
         {
@@ -36,14 +72,17 @@ namespace AulaFSM
             }
         }
 
-        public int GuardCount
+        public int Cols { get { int n = 0; foreach (var r in Map) n = Mathf.Max(n, r.Length); return n; } }
+        public int RowsCount => Map.Length;
+
+        public int GuardCount => Count(c => TryGetGuardType(c, out _));
+        public int CameraCount => Count(c => c == 'C');
+
+        public int Count(Func<char, bool> pred)
         {
-            get
-            {
-                int n = 0;
-                foreach (var row in Map) foreach (char c in row) if (TryGetGuardType(c, out _)) n++;
-                return n;
-            }
+            int n = 0;
+            foreach (var row in Map) foreach (char c in row) if (pred(c)) n++;
+            return n;
         }
 
         /// <summary>Converte o texto de um percurso em células (coluna, linha).</summary>
@@ -60,188 +99,46 @@ namespace AulaFSM
             return result;
         }
 
-        // ------------------------------------------------------------------ Os 5 níveis
-        // Progressão: 2 → 3 → 4 → 4 → 5 guardas. A dificuldade sobe sobretudo pelos TIPOS de guarda,
-        // pelos percursos que se cruzam e pela posição dos diamantes — não só pelo número de inimigos.
-        public static readonly LevelData[] All =
+        /// <summary>Sala lida de Rooms ("zona x0,y0 x1,y1 NOME").</summary>
+        public struct Room
         {
-            // 1 — Tutorial: dois guardas normais com percursos simples. O diamante do meio está numa
-            //     sala com uma só entrada; o do canto direito obriga a esperar que o guarda se afaste.
-            new LevelData
-            {
-                Name = "Armazém", Hint = "Ataca os guardas pelas costas.",
-                GuardViewDistance = 8.5f, GuardChaseSpeed = 4.2f, GuardConfirmTime = 0.3f,
-                Map = new[]
-                {
-                    "..................",
-                    ".G.......o........",
-                    "..####...o..####..",
-                    "..#..........E.#..",
-                    "..#............#..",
-                    "......####........",
-                    "......#..#....oo..",
-                    "......#G.#........",
-                    "......#..#........",
-                    ".E....##.#........",
-                    "..............##..",
-                    "..oo..........#G..",
-                    "..............#...",
-                    "....###...........",
-                    "......#.....o.....",
-                    "..................",
-                    "........P.........",
-                    "..................",
-                },
-                Routes = new[]
-                {
-                    "13,3 13,1 4,1 4,4 12,4",   // E: volta ao bloco de cima
-                    "1,9 1,15 6,15 4,11",       // E: lado esquerdo, para cima e para baixo
-                }
-            },
+            public char Zone;
+            public RectInt Cells;   // inclusivo nas duas pontas
+            public string Name;
+        }
 
-            // 2 — Docas: aparece o guarda RÁPIDO. Caixas baixas (o) deixam ver através: são zonas perigosas.
-            new LevelData
+        public List<Room> ParseRooms()
+        {
+            var list = new List<Room>();
+            if (Rooms == null) return list;
+            foreach (var line in Rooms)
             {
-                Name = "Docas", Hint = "Caixas baixas não te escondem!",
-                GuardViewDistance = 9f, GuardChaseSpeed = 4.4f, GuardConfirmTime = 0.25f,
-                Map = new[]
-                {
-                    "..................",
-                    ".G......#.....F...",
-                    "........#.........",
-                    "..####..#..ooo....",
-                    "..#.........o..G..",
-                    "..#..E............",
-                    "......#####....#..",
-                    "...........#...#..",
-                    "..oo.......#......",
-                    "..o....BB.....E...",
-                    ".......BB.....#...",
-                    ".####.........#...",
-                    "........G.........",
-                    "......#....#..oo..",
-                    "..#...#....#......",
-                    "..#...............",
-                    "........P.........",
-                    "..................",
-                },
-                Routes = new[]
-                {
-                    "14,1 10,1 10,5 16,5 16,2", // F: ronda rápida no canto de cima
-                    "5,5 5,9 1,9 1,6",          // E: patrulha o lado esquerdo
-                    "14,9 17,9 17,14 12,15 12,12", // E: patrulha a zona de baixo à direita
-                }
-            },
+                var parts = line.Split(new[] { ' ' }, 4, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length < 4) continue;
+                var a = parts[1].Split(',');
+                var b = parts[2].Split(',');
+                if (a.Length != 2 || b.Length != 2) continue;
+                int x0 = int.Parse(a[0]), y0 = int.Parse(a[1]), x1 = int.Parse(b[0]), y1 = int.Parse(b[1]);
+                list.Add(new Room { Zone = parts[0][0], Cells = new RectInt(x0, y0, x1 - x0, y1 - y0), Name = parts[3] });
+            }
+            return list;
+        }
 
-            // 3 — Labirinto: aparece o guarda PESADO, de posto fixo a guardar um diamante numa sala.
-            //     Aguenta um golpe pelo lado: tens de o apanhar mesmo pelas costas quando se vira.
-            new LevelData
+        /// <summary>Nível de dificuldade da campanha (1 introdução … 5 especialista).</summary>
+        public static string TierName(int index)
+        {
+            switch (index / 2)
             {
-                Name = "Labirinto", Hint = "O guarda pesado só cai pelas costas.",
-                GuardViewDistance = 9.5f, GuardChaseSpeed = 4.6f, GuardConfirmTime = 0.2f,
-                Map = new[]
-                {
-                    "..................",
-                    ".G..#.........#.G.",
-                    "....#...E.....#...",
-                    ".####..o.o..####..",
-                    ".......####.......",
-                    "..F...........E...",
-                    "......o....o......",
-                    "###....#..#....###",
-                    ".......#GH#.......",
-                    ".......####.......",
-                    "..B.............B.",
-                    "........o.........",
-                    ".####.......####..",
-                    "........##........",
-                    "..G.............G.",
-                    "...o..........o...",
-                    "..#.....P......#..",
-                    "..................",
-                },
-                Routes = new[]
-                {
-                    "8,2 12,2 12,1 6,1",        // E: corredor de cima
-                    "2,5 6,5 4,11 1,9",         // F: cobre o lado esquerdo depressa
-                    "14,5 14,9 10,11 16,13",    // E: atravessa o lado direito
-                    "9,8",                      // H: posto fixo na sala do diamante
-                }
-            },
+                case 0: return "INTRODUÇÃO";
+                case 1: return "APRENDIZAGEM";
+                case 2: return "INTERMÉDIO";
+                case 3: return "AVANÇADO";
+                default: return "ESPECIALISTA";
+            }
+        }
 
-            // 4 — Fábrica: aparece o ATIRADOR, com visão longa sobre o corredor de cima.
-            //     Os percursos do rápido e do normal cruzam-se: é preciso esperar pela janela certa.
-            new LevelData
-            {
-                Name = "Fábrica", Hint = "O atirador vê longe. Usa as caixas altas.",
-                GuardViewDistance = 10f, GuardChaseSpeed = 4.8f, GuardConfirmTime = 0.17f,
-                Map = new[]
-                {
-                    "..................",
-                    ".G..............G.",
-                    "...S....##........",
-                    "..##....##....##..",
-                    "..##..........##..",
-                    ".....oooo.........",
-                    "......B....B......",
-                    ".####........####.",
-                    "........F.........",
-                    "...o..........o...",
-                    "..#....####....#..",
-                    "..#.E..........#..",
-                    "..#......H.....#..",
-                    "........G.........",
-                    ".B......o.......B.",
-                    "......#....#......",
-                    "......#.P..#......",
-                    "..................",
-                },
-                Routes = new[]
-                {
-                    "3,2 6,1 12,1",             // S: vigia o corredor de cima
-                    "8,8 16,8 13,12 4,12 1,8",  // F: grande volta pelo meio
-                    "4,11 3,14 8,13 6,11",      // E: guarda o diamante de baixo
-                    "9,12 13,12 13,14 9,13",    // H: ronda curta e lenta
-                }
-            },
-
-            // 5 — Quartel: todos os tipos. O atirador cobre o diamante de cima, o pesado guarda o lado direito,
-            //     e o guarda de baixo passa perto do início — começa por te esconder atrás das caixas.
-            new LevelData
-            {
-                Name = "Quartel", Hint = "Estuda os percursos antes de avançar.",
-                GuardViewDistance = 10.5f, GuardChaseSpeed = 5f, GuardConfirmTime = 0.15f,
-                Map = new[]
-                {
-                    "..................",
-                    ".S......G.........",
-                    "..###.........###.",
-                    "..#.....E.......#.",
-                    "......######......",
-                    "..................",
-                    ".##....o..o.....##",
-                    ".#..F.........H..#",
-                    "........BB........",
-                    "........BB........",
-                    "..G.............G.",
-                    ".####...o...####..",
-                    "........E.........",
-                    "..................",
-                    "..#...#....#...#..",
-                    "..#...#....#...#..",
-                    "........P.........",
-                    "..................",
-                },
-                Routes = new[]
-                {
-                    "1,1 6,1",                  // S: vigia o diamante de cima
-                    "8,3 13,3 13,5 4,5 4,3",    // E: volta à sala de cima
-                    "4,7 2,9 6,10 7,7",         // F: lado esquerdo
-                    "14,7 12,9",                // H: lado direito, devagar
-                    "8,12 3,13 13,13",          // E: passa perto do início
-                }
-            },
-        };
+        /// <summary>Todos os níveis da campanha (assets se existirem e estiverem atualizados, senão os predefinidos).</summary>
+        public static LevelData[] All => Campaign.Levels;
     }
 
     /// <summary>Nível atual + progresso guardado (PlayerPrefs): desbloqueios, diamantes e estrelas.</summary>
@@ -251,6 +148,12 @@ namespace AulaFSM
         private const string GemsKey = "fsm_gems";
         private const string DoneKey = "fsm_done_";
         private const string StarsKey = "fsm_stars_";
+        private const string RankKey = "fsm_rank_";
+        private const string TimeKey = "fsm_time_";
+
+        /// <summary>A última conclusão bateu o recorde de tempo / de nota deste nível? (ecrã de vitória)</summary>
+        public static bool LastWasBestTime { get; private set; }
+        public static bool LastWasBestRank { get; private set; }
 
         public static int CurrentLevel = -1;
         public static bool SkipMenu;
@@ -260,6 +163,12 @@ namespace AulaFSM
         public static int TotalGems => PlayerPrefs.GetInt(GemsKey, 0);
         public static bool IsCompleted(int i) => PlayerPrefs.GetInt(DoneKey + i, 0) == 1;
         public static int BestStars(int i) => PlayerPrefs.GetInt(StarsKey + i, 0);
+        /// <summary>Melhor nota (S, A, B, C) ou "" se ainda não foi concluído.</summary>
+        public static string BestRank(int i) => PlayerPrefs.GetString(RankKey + i, "");
+        /// <summary>Melhor tempo em segundos (0 = sem registo).</summary>
+        public static float BestTime(int i) => PlayerPrefs.GetFloat(TimeKey + i, 0f);
+
+        private static int RankValue(string rank) => rank == "S" ? 4 : rank == "A" ? 3 : rank == "B" ? 2 : rank == "C" ? 1 : 0;
         public static bool IsUnlocked(int i) => i < Unlocked;
         public static bool HasNext => CurrentLevel + 1 < Count;
 
@@ -278,9 +187,14 @@ namespace AulaFSM
                 CurrentLevel = Mathf.Clamp(Unlocked - 1, 0, Count - 1);
         }
 
-        /// <summary>Concluir só exige eliminar os alvos; as estrelas guardam o melhor desempenho.</summary>
-        public static void CompleteLevel(int index, int gemsCollected, int stars)
+        /// <summary>Guarda o melhor desempenho do nível e desbloqueia o seguinte.</summary>
+        public static void CompleteLevel(int index, int gemsCollected, int stars, string rank, float time)
         {
+            float bestTime = BestTime(index);
+            LastWasBestTime = bestTime <= 0f || time < bestTime;
+            LastWasBestRank = IsCompleted(index) && RankValue(rank) > RankValue(BestRank(index));
+            if (LastWasBestTime) PlayerPrefs.SetFloat(TimeKey + index, time);
+            if (RankValue(rank) > RankValue(BestRank(index))) PlayerPrefs.SetString(RankKey + index, rank);
             PlayerPrefs.SetInt(DoneKey + index, 1);
             PlayerPrefs.SetInt(UnlockedKey, Mathf.Max(Unlocked, Mathf.Min(Count, index + 2)));
             PlayerPrefs.SetInt(GemsKey, TotalGems + gemsCollected);
@@ -296,6 +210,8 @@ namespace AulaFSM
             {
                 PlayerPrefs.DeleteKey(DoneKey + i);
                 PlayerPrefs.DeleteKey(StarsKey + i);
+                PlayerPrefs.DeleteKey(RankKey + i);
+                PlayerPrefs.DeleteKey(TimeKey + i);
             }
             PlayerPrefs.Save();
             CurrentLevel = 0;

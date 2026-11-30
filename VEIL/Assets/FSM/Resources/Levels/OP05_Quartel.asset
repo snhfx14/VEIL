@@ -1,0 +1,168 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f68d67e39341ea54aace6db568b2943b, type: 3}
+  m_Name: OP05_Quartel
+  m_EditorClassIdentifier: Assembly-CSharp::AulaFSM.LevelAsset
+  order: 5
+  version: 4
+  data:
+    Name: Quartel
+    Location: "Posto de comando Delta \xB7 instala\xE7\xE3o militar"
+    Hint: "A partir de agora os guardas reparam nos corpos. Esconde as elimina\xE7\xF5es."
+    DefaultZone: y
+    DefaultZoneName: "P\xC1TIO DO QUARTEL"
+    Map:
+    - R.R.R..WWA.I.AWW..Q.X.Q.
+    - R.R.R..WWA...AWW........
+    - ...T...WWA...AW....E....
+    - R.R.R..WWA...AWW........
+    - R.R.R..WWWWDWWWW........
+    - WWWWW.WW.......WWWW.WWWW
+    - ............E...........
+    - o.o.o.oW....Y...W.MM.MM.
+    - G.........V.....W......T
+    - o.o.o.oW..C.........F...
+    - ....E..W.....Y..W.M.M.M.
+    - WWWWWWWW...##...WWWWWWWW
+    - ...................C....
+    - ..B.....oo....BB......G.
+    - ..B..........S..........
+    - .G.....##........##.....
+    - ...........E............
+    - P......................Z
+    Rooms:
+    - s 0,0 6,4 SALA DE SERVIDORES
+    - a 9,0 13,3 ARQUIVO MILITAR
+    - "m 16,0 23,4 SALA DE COMUNICA\xC7\xD5ES"
+    - h 0,6 23,6 CORREDOR CENTRAL
+    - b 0,7 6,10 CASERNA
+    - "c 17,7 23,10 CENTRO DE SEGURAN\xC7A"
+    - "x 21,16 23,17 PORT\xC3O DAS TRASEIRAS"
+    Routes:
+    - 19,2 22,3 17,3
+    - 1,6 22,6
+    - 17,8 22,8 22,9 17,9
+    - 4,10 1,8 6,8
+    - 13,14 20,14 20,12 8,12
+    - 8,16 20,16
+    GuardViewDistance: 9.5
+    GuardChaseSpeed: 4.7
+    GuardConfirmTime: 0.22
+    GuardReaction: 1
+    CorpseInvestigation: 1
+    RadioRange: 1.1
+    CameraRange: 9
+    CameraDetectTime: 1
+    Mission:
+      codename: SILENT BREACH
+      briefing: "Desliga a vigil\xE2ncia no centro de seguran\xE7a, entra na sala
+        de servidores e usa o computador central para abrir o arquivo. Ningu\xE9m
+        pode saber que estiveste l\xE1."
+      objectives:
+      - id: cams
+        title: "Desativar as 2 c\xE2maras de seguran\xE7a"
+        type: 5
+        optional: 0
+        tag: 
+        count: 2
+        revealedBy: 
+        important: 0
+      - id: hack
+        title: Hackear o computador central
+        type: 4
+        optional: 0
+        tag: central
+        count: 0
+        revealedBy: 
+        important: 1
+      - id: intel
+        title: Recuperar os ficheiros do arquivo
+        type: 3
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: hack
+        important: 1
+      - id: exit
+        title: "Escapar pelo port\xE3o das traseiras"
+        type: 9
+        optional: 0
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: cmd
+        title: Neutralizar o comandante
+        type: 1
+        optional: 1
+        tag: commander
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: comms
+        title: "Cortar as comunica\xE7\xF5es"
+        type: 8
+        optional: 1
+        tag: comms
+        count: 0
+        revealedBy: 
+        important: 0
+      - id: gems
+        title: Recolher os diamantes
+        type: 2
+        optional: 1
+        tag: 
+        count: 0
+        revealedBy: 
+        important: 0
+      props:
+      - key: T0
+        tag: central
+        label: COMPUTADOR CENTRAL
+        effect: 1
+        effectTarget: archive
+        keycard: 
+      - key: T1
+        tag: sec
+        label: "CONSOLA DAS C\xC2MARAS"
+        effect: 2
+        effectTarget: 
+        keycard: 
+      - key: D0
+        tag: archive
+        label: ARQUIVO
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: X0
+        tag: comms
+        label: "ANTENA DE COMUNICA\xC7\xD5ES"
+        effect: 4
+        effectTarget: 
+        keycard: 
+      - key: I0
+        tag: 
+        label: FICHEIROS DO ARQUIVO
+        effect: 0
+        effectTarget: 
+        keycard: 
+      - key: Z0
+        tag: 
+        label: "PORT\xC3O"
+        effect: 0
+        effectTarget: 
+        keycard: 
+      guards:
+      - guardIndex: 4
+        keycard: 
+        targetTag: commander
+        label: COMANDANTE
